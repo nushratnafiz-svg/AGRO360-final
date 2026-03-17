@@ -8,8 +8,10 @@ import React, { createContext, useContext, useReducer } from "react";
 import type {
   SensorData, WeatherData, SoilAnalysis, PlantAdvice,
   FertilizerAdvice, DiseaseDetection, LoadedModel,
-  ChatMessage, AppSettings, SystemMode
+  ChatMessage, AppSettings, SystemMode,
+  SceneDetection, CropDiaryEntry, HarvestAlert,
 } from "@/types";
+import type { MarketAnalysis } from "@/lib/marketData";
 
 interface Notification {
   id: string;
@@ -35,6 +37,13 @@ export interface AppState {
   activeTab: string;
   isLoading: Record<string, boolean>;
   notifications: Notification[];
+  // New
+  marketAnalysis: MarketAnalysis[] | null;
+  sceneDetection: SceneDetection | null;
+  cropDiary: CropDiaryEntry[];
+  harvestAlert: HarvestAlert | null;
+  plantingDaysSince: number | null;
+  activeCropName: string | null;
 }
 
 type Action =
@@ -54,7 +63,13 @@ type Action =
   | { type: "SET_ACTIVE_TAB"; payload: string }
   | { type: "SET_LOADING"; payload: { key: string; value: boolean } }
   | { type: "ADD_NOTIFICATION"; payload: Notification }
-  | { type: "REMOVE_NOTIFICATION"; payload: string };
+  | { type: "REMOVE_NOTIFICATION"; payload: string }
+  | { type: "SET_MARKET_ANALYSIS"; payload: MarketAnalysis[] }
+  | { type: "SET_SCENE_DETECTION"; payload: SceneDetection }
+  | { type: "ADD_CROP_DIARY"; payload: CropDiaryEntry }
+  | { type: "SET_HARVEST_ALERT"; payload: HarvestAlert | null }
+  | { type: "SET_PLANTING_DAYS"; payload: number | null }
+  | { type: "SET_ACTIVE_CROP"; payload: string | null };
 
 const defaultSettings: AppSettings = {
   language: "en",
@@ -67,6 +82,8 @@ const defaultSettings: AppSettings = {
   aiModel: "built-in",
   darkMode: true,
   notifications: true,
+  fieldBigha: 1,
+  selectedCrop: "Rice",
 };
 
 const initialState: AppState = {
@@ -91,6 +108,12 @@ const initialState: AppState = {
   activeTab: "dashboard",
   isLoading: {},
   notifications: [],
+  marketAnalysis: null,
+  sceneDetection: null,
+  cropDiary: [],
+  harvestAlert: null,
+  plantingDaysSince: null,
+  activeCropName: null,
 };
 
 function reducer(state: AppState, action: Action): AppState {
@@ -138,6 +161,18 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, notifications: [...state.notifications.slice(-4), action.payload] };
     case "REMOVE_NOTIFICATION":
       return { ...state, notifications: state.notifications.filter(n => n.id !== action.payload) };
+    case "SET_MARKET_ANALYSIS":
+      return { ...state, marketAnalysis: action.payload };
+    case "SET_SCENE_DETECTION":
+      return { ...state, sceneDetection: action.payload };
+    case "ADD_CROP_DIARY":
+      return { ...state, cropDiary: [...state.cropDiary, action.payload] };
+    case "SET_HARVEST_ALERT":
+      return { ...state, harvestAlert: action.payload };
+    case "SET_PLANTING_DAYS":
+      return { ...state, plantingDaysSince: action.payload };
+    case "SET_ACTIVE_CROP":
+      return { ...state, activeCropName: action.payload };
     default:
       return state;
   }

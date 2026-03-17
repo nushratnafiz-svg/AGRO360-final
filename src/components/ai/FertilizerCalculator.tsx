@@ -1,13 +1,14 @@
 "use client";
 
-import { useState, useCallback } from "react";
-import { Calculator, Ruler, Package, Calendar, DollarSign } from "lucide-react";
+import { useState, useCallback, useEffect } from "react";
+import { Calculator, Package, Calendar, DollarSign, Zap } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import { calculateFertilizer, calculateFieldFromDimensions } from "@/lib/fertilizerEngine";
+import { CROP_MARKET_DATA } from "@/lib/marketData";
 import type { FertilizerRecommendation, ApplicationSchedule } from "@/types";
 
-const CROPS = ["Rice", "Wheat", "Maize", "Tomato", "Potato", "Jute", "Mustard", "Sugarcane", "Eggplant", "Onion", "Spinach"];
+const CROPS = CROP_MARKET_DATA.map(c => c.name);
 const UNITS = [
   { value: "meters", labelEn: "Meters", labelBn: "মিটার" },
   { value: "feet",   labelEn: "Feet",   labelBn: "ফুট" },
@@ -21,9 +22,26 @@ export function FertilizerCalculator() {
   const sensor = state.sensorData;
   const soilType = state.soilAnalysis?.type ?? "Loamy";
 
-  const [cropName, setCropName] = useState("Rice");
+  // Auto-fill from global settings when navigating here
+  const [cropName, setCropName] = useState(state.settings.selectedCrop ?? "Rice");
   const [length, setLength] = useState("");
   const [width, setWidth] = useState("");
+
+  // Sync with global selected crop from market analysis
+  useEffect(() => {
+    if (state.settings.selectedCrop && state.settings.selectedCrop !== cropName) {
+      setCropName(state.settings.selectedCrop);
+    }
+  }, [state.settings.selectedCrop]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-fill field bigha from settings
+  useEffect(() => {
+    if (state.settings.fieldBigha && !length) {
+      setLength(String(state.settings.fieldBigha));
+      setWidth("1");
+      setUnit("bigha");
+    }
+  }, [state.settings.fieldBigha]); // eslint-disable-line react-hooks/exhaustive-deps
   const [unit, setUnit] = useState("meters");
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof calculateFertilizer> | null>(null);
@@ -44,10 +62,13 @@ export function FertilizerCalculator() {
     };
 
     setFieldInfo(dims);
+    // Save field bigha to settings for cross-component use
+    dispatch({ type: "SET_SETTINGS", payload: { fieldBigha: dims.areaBigha, selectedCrop: cropName } });
+    dispatch({ type: "SET_ACTIVE_CROP", payload: cropName });
     const r = calculateFertilizer({ soilType, sensorData: sensor, field, cropName });
     setResult(r);
     setCalculating(false);
-  }, [sensor, length, width, unit, soilType, cropName]);
+  }, [sensor, length, width, unit, soilType, cropName, dispatch]);
 
   const fertBadgeColor = (type: string) =>
     type === "organic" ? "bg-green-900/30 border-green-500/30 text-green-300" :
@@ -56,9 +77,17 @@ export function FertilizerCalculator() {
 
   return (
     <div className="bg-slate-900 border border-slate-700 rounded-xl p-5 space-y-5">
-      <div className="flex items-center gap-2">
-        <Calculator size={18} className="text-yellow-400" />
-        <h3 className="font-semibold text-slate-200">{t("fertilizerCalculator", lang)}</h3>
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-2">
+          <Calculator size={18} className="text-yellow-400" />
+          <h3 className="font-semibold text-slate-200">{t("fertilizerCalculator", lang)}</h3>
+        </div>
+        {state.settings.selectedCrop && (
+          <div className="flex items-center gap-1.5 text-xs text-green-400 bg-green-900/20 border border-green-500/30 rounded-full px-2.5 py-1">
+            <Zap size={11} />
+            {lang === "bn" ? "স্বয়ংক্রিয় পূরণ" : "Auto-filled"}: {state.settings.selectedCrop}
+          </div>
+        )}
       </div>
 
       {/* Input form */}

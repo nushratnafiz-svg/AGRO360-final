@@ -186,4 +186,40 @@ export interface AppSettings {
   aiModel: string;
   darkMode: boolean;
   notifications: boolean;
+  fieldBigha: number;
+  selectedCrop: string;
+}
+
+// ---- Scene Detection ----
+export type SceneType = "soil_only" | "seedling" | "growing" | "flowering" | "ready_harvest" | "unknown";
+
+export interface SceneDetection {
+  scene: SceneType;
+  confidence: number;
+  greenCoverage: number;   // 0-100% green pixels
+  suggestedMode: SystemMode;
+  message: string;
+  messageBn: string;
+  timestamp: Date;
+}
+
+// ---- Crop Diary Entry ----
+export interface CropDiaryEntry {
+  id: string;
+  date: Date;
+  cropName: string;
+  stage: string;
+  notes: string;
+  imageThumb?: string;
+  sensorSnapshot?: Pick<SensorData, "temperature"|"humidity"|"soilMoisturePercent"|"ph">;
+}
+
+// ---- Harvest Alert ----
+export interface HarvestAlert {
+  cropName: string;
+  daysSincePlanting: number;
+  indicators: string[];
+  confidence: number;
+  urgency: "Low" | "Medium" | "High";
+  timestamp: Date;
 }
