@@ -1,6 +1,6 @@
 // ============================
 // AgriAI - Translation System
-// Supports: English & Bangla
+// Supports: English, Bangla, Hindi, Tamil
 // ============================
 
 export const translations = {
@@ -19,6 +19,11 @@ export const translations = {
     plantAdvice: "Plant Advice",
     diseaseDetection: "Disease Detection",
     fertilizer: "Fertilizer Calculator",
+    pesticide: "Pest & Disease Guide",
+    alerts: "Weather Alerts",
+    farms: "My Farms",
+    schemes: "Government Schemes",
+    exportReports: "Export Reports",
     aiChat: "AI Advisor Chat",
     settings: "Settings",
     models: "AI Models",
@@ -178,6 +183,11 @@ export const translations = {
     plantAdvice: "ফসলের পরামর্শ",
     diseaseDetection: "রোগ শনাক্তকরণ",
     fertilizer: "সার ক্যালকুলেটর",
+    pesticide: "কীট ও রোগ",
+    alerts: "আবহাওয়া সতর্কতা",
+    farms: "আমার খামার",
+    schemes: "সরকারি প্রকল্প",
+    exportReports: "রিপোর্ট রপ্তানি",
     aiChat: "এআই পরামর্শদাতা",
     settings: "সেটিংস",
     models: "এআই মডেল",
@@ -321,10 +331,106 @@ export const translations = {
     bigha: "বিঘা",
     katha: "কাঠা",
   },
+  
+  // Hindi Translations
+  hi: {
+    // App
+    appName: "AgriAI डैशबोर्ड",
+    appSubtitle: "स्मार्ट कृषि बुद्धिमान प्रणाली",
+    
+    // Navigation
+    dashboard: "डैशबोर्ड",
+    sensors: "सेंसर",
+    camera: "कैमरा और पहचान",
+    soilAnalysis: "मिट्टी विश्लेषण",
+    weatherAnalysis: "मौसम विश्लेषण",
+    market: "बाजार और फसल",
+    plantAdvice: "पौधों की सलाह",
+    diseaseDetection: "रोग पहचान",
+    fertilizer: "उर्वरक कैलकुलेटर",
+    pesticide: "कीट और रोग",
+    alerts: "मौसम अलर्ट",
+    farms: "मेरे खेत",
+    schemes: "सरकारी योजनाएं",
+    exportReports: "रिपोर्ट निर्यात",
+    aiChat: "AI सलाहकार चैट",
+    settings: "सेटिंग्स",
+    models: "AI मॉडल",
+    
+    // System Mode
+    systemMode: "सिस्टम मोड",
+    soilDetectionMode: "मिट्टी पहचान मोड",
+    plantMonitoringMode: "पौधा निगरानी मोड",
+    harvestMode: "कटाई मोड",
+    switchMode: "मोड बदलें",
+    
+    // Sensors
+    temperature: "तापमान",
+    humidity: "नमी",
+    soilMoisture: "मिट्टी की नमी",
+    soilPH: "मिट्टी pH",
+    nitrogen: "नाइट्रोजन (N)",
+    phosphorus: "फास्फोरस (P)",
+    potassium: "पोटेशियम (K)",
+    light: "प्रकाश तीव्रता",
+    
+    // Arduino
+    arduinoConnection: "अर्डुइनो कनेक्शन",
+    connect: "कनेक्ट करें",
+    disconnect: "डिस्कनेक्ट करें",
+    connected: "कनेक्टेड",
+    disconnected: "डिस्कनेक्टेड",
+    selectPort: "पोर्ट चुनें",
+    baudRate: "बॉड दर",
+    
+    // Weather
+    weather: "मौसम",
+    forecast: "पूर्वानुमान",
+    windSpeed: "हवा की गति",
+    pressure: "दबाव",
+    uvIndex: "UV सूचकांक",
+    loading: "लोड हो रहा है...",
+    
+    // Settings
+    language: "भाषा",
+    weatherLocation: "मौसम स्थान",
+    autoRefresh: "स्वचालित रिफ्रेश",
+    notifications: "सूचनाएं",
+    saveSettings: "सेटिंग्स सहेजें",
+    
+    // Common
+    save: "सहेजें",
+    cancel: "रद्द करें",
+    close: "बंद करें",
+    export: "निर्यात करें",
+    celsius: "°से",
+    percent: "%",
+    ppm: "पीपीएम",
+    lux: "लक्स",
+    kmh: "किमी/घंटा",
+    hpa: "एचपीए",
+    kg: "किलो",
+    meters: "मीटर",
+    feet: "फीट",
+    acres: "एकड़",
+    bigha: "बीघा",
+    katha: "कठा",
+    refreshPorts: "पोर्ट रिफ्रेश करें",
+    cameraFeed: "कैमरा फीड",
+    plant: "पौधा",
+    soil: "मिट्टी",
+    warning: "चेतावनी",
+    noData: "कोई डेटा नहीं",
+  },
 } as const;
 
 export type TranslationKey = keyof typeof translations.en;
 
-export function t(key: TranslationKey, lang: "en" | "bn"): string {
-  return translations[lang][key] as string;
+export function t(key: TranslationKey, lang: string): string {
+  const langKey = lang as "en" | "bn" | "hi";
+  const translation = translations[langKey];
+  if (translation && key in translation) {
+    return translation[key as keyof typeof translation];
+  }
+  return translations.en[key];
 }

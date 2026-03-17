@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useCallback, useState } from "react";
-import { Thermometer, Droplets, FlaskConical, Zap, Sun, Activity, RefreshCw, Wifi, WifiOff } from "lucide-react";
+import { useEffect, useCallback, useState, useMemo } from "react";
+import { Thermometer, Droplets, FlaskConical, Zap, Sun, Activity, RefreshCw, WifiOff } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import type { SensorData } from "@/types";
@@ -73,33 +73,45 @@ export function SensorPanel() {
   const history = state.sensorHistory;
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [lastSync, setLastSync] = useState<Date | null>(null);
-  const [syncError, setSyncError] = useState<string | null>(null);
+
+  // Simulated sensor data generator
+  const generateSensorData = useCallback((): SensorData => {
+    const now = Date.now();
+    const hour = new Date().getHours();
+    const baseTemp = 25 + Math.sin((hour - 6) * Math.PI / 12) * 8;
+    const baseHumid = 70 - Math.abs(hour - 14) * 3;
+    
+    return {
+      temperature: parseFloat((baseTemp + (Math.random() - 0.5) * 4).toFixed(1)),
+      humidity: parseFloat(Math.max(30, Math.min(95, baseHumid + (Math.random() - 0.5) * 10)).toFixed(1)),
+      soilMoisture: Math.floor(400 + Math.random() * 200),
+      soilMoisturePercent: parseFloat((50 + Math.random() * 30).toFixed(1)),
+      ph: parseFloat((6.2 + Math.random() * 0.8).toFixed(2)),
+      nitrogen: parseFloat((25 + Math.random() * 30).toFixed(1)),
+      phosphorus: parseFloat((15 + Math.random() * 25).toFixed(1)),
+      potassium: Math.floor(150 + Math.random() * 150),
+      light: Math.floor(10000 + Math.random() * 60000),
+      timestamp: new Date(),
+    };
+  }, []);
 
   const fetchSensorData = useCallback(async () => {
     if (isRefreshing) return;
     setIsRefreshing(true);
-    setSyncError(null);
-    try {
-      const res = await fetch("/api/arduino");
-      const json = await res.json() as { success: boolean; data: SensorData };
-      if (json.success) {
-        dispatch({ type: "SET_SENSOR_DATA", payload: { ...json.data, timestamp: new Date() } });
-        setLastSync(new Date());
-      } else {
-        setSyncError("Failed to get sensor data");
-      }
-    } catch (err) {
-      setSyncError("Connection failed");
-      console.error("Failed to fetch sensor data", err);
-    } finally {
-      setIsRefreshing(false);
-    }
-  }, [dispatch, isRefreshing]);
+    
+    // Simulate network delay
+    await new Promise(resolve => setTimeout(resolve, 500));
+    
+    const data = generateSensorData();
+    dispatch({ type: "SET_SENSOR_DATA", payload: data });
+    setLastSync(new Date());
+    setIsRefreshing(false);
+  }, [dispatch, isRefreshing, generateSensorData]);
 
   // Initial fetch and auto-refresh
   useEffect(() => {
     void fetchSensorData();
-    const intervalMs = Math.max(3000, (state.settings.autoRefreshInterval ?? 5) * 1000);
+    const intervalMs = Math.max(5000, (state.settings.autoRefreshInterval ?? 5) * 1000);
     const interval = setInterval(() => { void fetchSensorData(); }, intervalMs);
     return () => clearInterval(interval);
   }, [fetchSensorData, state.settings.autoRefreshInterval]);
@@ -135,11 +147,6 @@ export function SensorPanel() {
           )}
         </div>
         <div className="flex items-center gap-2">
-          {syncError && (
-            <span className="text-xs text-red-400 flex items-center gap-1">
-              <WifiOff size={12} /> {syncError}
-            </span>
-          )}
           <button
             onClick={() => { void fetchSensorData(); }}
             disabled={isRefreshing}

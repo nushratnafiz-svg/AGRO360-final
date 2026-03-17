@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Send, Bot, User, Trash2, Lightbulb } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
-import { getSuggestedQuestions } from "@/lib/aiEngine";
+import { getSuggestedQuestions, generateAIResponse } from "@/lib/aiEngine";
 import type { ChatMessage } from "@/types";
 
 export function AIChatPanel() {
@@ -35,29 +35,27 @@ export function AIChatPanel() {
     setInput("");
     setIsTyping(true);
 
-    try {
-      const res = await fetch("/api/ai-chat", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          message: text,
-          language: lang,
-          soilType: state.soilAnalysis?.type,
-          sensorData: state.sensorData,
-          systemMode: state.systemMode,
-        }),
-      });
-      const json = await res.json() as { success: boolean; response: string };
+    // Simulate thinking delay
+    await new Promise(resolve => setTimeout(resolve, 800 + Math.random() * 700));
 
-      if (json.success) {
-        const aiMsg: ChatMessage = {
-          id: (Date.now() + 1).toString(),
-          role: "assistant",
-          content: json.response,
-          timestamp: new Date(),
-        };
-        dispatch({ type: "ADD_CHAT_MESSAGE", payload: aiMsg });
-      }
+    try {
+      // Use local AI engine (works offline)
+      const response = generateAIResponse(text, {
+        soilType: state.soilAnalysis?.type,
+        sensorData: state.sensorData ?? undefined,
+        language: lang,
+        systemMode: state.systemMode,
+        weather: state.weather ? { description: state.weather.description } : undefined,
+        activeCropName: state.activeCropName || undefined,
+      });
+
+      const aiMsg: ChatMessage = {
+        id: (Date.now() + 1).toString(),
+        role: "assistant",
+        content: response,
+        timestamp: new Date(),
+      };
+      dispatch({ type: "ADD_CHAT_MESSAGE", payload: aiMsg });
     } catch {
       const errMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
@@ -69,7 +67,7 @@ export function AIChatPanel() {
     } finally {
       setIsTyping(false);
     }
-  }, [input, lang, state.soilAnalysis, state.sensorData, state.systemMode, dispatch]);
+  }, [input, lang, state.soilAnalysis, state.sensorData, state.systemMode, state.weather, state.activeCropName, dispatch]);
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" && !e.shiftKey) {

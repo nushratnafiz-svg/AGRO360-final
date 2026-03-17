@@ -113,13 +113,60 @@ export function generateAIResponse(
     sensorData?: SensorData;
     language?: Language;
     systemMode?: string;
-    weather?: { description: string };
+    weather?: { description: string; temperature?: number; humidity?: number };
     activeCropName?: string;
+    offlineData?: {
+      hasSensorHistory: boolean;
+      hasWeatherHistory: boolean;
+      hasDiseaseHistory: boolean;
+      lastSync?: string;
+    };
   }
 ): string {
-  const { soilType, sensorData, language = "en", systemMode, weather, activeCropName } = context;
+  const { soilType, sensorData, language = "en", systemMode, weather, activeCropName, offlineData } = context;
   const msg = message.toLowerCase();
   const isBn = language === "bn";
+
+  // Check if user is asking about overall status
+  if (msg.includes("status") || msg.includes("অবস্থা") || msg.includes("কেমন") || msg.includes("how is")) {
+    const parts: string[] = [];
+    
+    if (sensorData) {
+      const tempStatus = sensorData.temperature > 35 ? (isBn ? "অনেক গরম" : "very hot") : 
+                        sensorData.temperature < 15 ? (isBn ? "ঠান্ডা" : "cold") : 
+                        (isBn ? "স্বাভাবিক" : "normal");
+      const moistureStatus = sensorData.soilMoisturePercent < 30 ? (isBn ? "শুষ্ক - সেচ দরকার" : "dry - needs irrigation") :
+                            sensorData.soilMoisturePercent > 80 ? (isBn ? "ভেজা" : "wet") :
+                            (isBn ? "ভালো" : "good");
+      
+      parts.push(isBn 
+        ? `🌡️ তাপমাত্রা: ${sensorData.temperature.toFixed(1)}°সে (${tempStatus})`
+        : `🌡️ Temperature: ${sensorData.temperature.toFixed(1)}°C (${tempStatus})`);
+      
+      parts.push(isBn
+        ? `💧 মাটির আর্দ্রতা: ${sensorData.soilMoisturePercent.toFixed(0)}% (${moistureStatus})`
+        : `💧 Soil Moisture: ${sensorData.soilMoisturePercent.toFixed(0)}% (${moistureStatus})`);
+      
+      if (sensorData.nitrogen < 20) {
+        parts.push(isBn ? "⚠️ নাইট্রোজেন কম - সার দিন" : "⚠️ Nitrogen low - apply fertilizer");
+      }
+      if (sensorData.ph < 5.5 || sensorData.ph > 7.5) {
+        parts.push(isBn ? "⚠️ পিএইচ সমস্যা" : "⚠️ pH issue");
+      }
+    }
+    
+    if (soilType && soilType !== "Unknown") {
+      parts.push(isBn ? `🌍 মাটি: ${soilType}` : `🌍 Soil: ${soilType}`);
+    }
+    
+    if (weather) {
+      parts.push(isBn 
+        ? `🌤️ আবহাওয়া: ${weather.description}`
+        : `🌤️ Weather: ${weather.description}`);
+    }
+    
+    return parts.join("\n\n");
+  }
 
   // Soil type questions
   if (msg.includes("soil") || msg.includes("মাটি")) {

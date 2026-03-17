@@ -63,10 +63,17 @@ Complete smart farming AI dashboard with Arduino sensor integration, camera-base
   - Prevention tips for each pest
   - Seasonal overview (Kharif/Rabi/Pre-Kharif)
 - [x] Market Data Exports:
-  - `marketData` - crop market information
-  - `getCropCalendar()` - crop cultivation calendar
-  - `getMarketTrend()` - demand trends
-  - `SEASONAL_CROPS` - seasonal crop lists
+   - `marketData` - crop market information
+   - `getCropCalendar()` - crop cultivation calendar
+   - `getMarketTrend()` - demand trends
+   - `SEASONAL_CROPS` - seasonal crop lists
+- [x] Export Reports feature (CSV/JSON export with section selection)
+- [x] Weather Alerts (based on sensor/weather data)
+- [x] Multi-Farm Management (manage multiple farms)
+- [x] Government Schemes tracker (Bangladesh schemes database)
+- [x] Pesticide Database (pest/disease guide)
+- [x] Hindi language support added to translations
+- [x] All new features connected to sidebar navigation
 
 ## Current Structure
 
@@ -141,6 +148,8 @@ Complete smart farming AI dashboard with Arduino sensor integration, camera-base
 | Initial | Template created with base setup |
 | 2026-03-17 | Complete AgriAI dashboard built - full smart farming system |
 | 2026-03-17 | Enhanced AI engine, Farm Diary, Harvest Prediction, Seasonal Alerts - all integrated into dashboard |
+| 2026-03-17 | Added Export Reports, Weather Alerts, Multi-Farm Manager, Government Schemes, Pesticide Database, Hindi translations |
+| 2026-03-17 | Built APK with all new features - routing connected, APK generated |
 
 ## New Components Added
 
@@ -149,6 +158,11 @@ Complete smart farming AI dashboard with Arduino sensor integration, camera-base
 | FarmDiary | `src/components/dashboard/FarmDiary.tsx` | Track farming activities |
 | HarvestPrediction | `src/components/dashboard/HarvestPrediction.tsx` | Days to harvest countdown |
 | SeasonalAlertsPanel | `src/components/dashboard/SeasonalAlertsPanel.tsx` | Month-based pest alerts |
+| ExportReports | `src/components/ui/ExportReports.tsx` | CSV/JSON data export |
+| WeatherAlerts | `src/components/ui/WeatherAlerts.tsx` | Weather-based alerts |
+| MultiFarmManager | `src/components/ui/MultiFarmManager.tsx` | Manage multiple farms |
+| GovernmentSchemes | `src/components/ai/GovernmentSchemes.tsx` | Bangladesh schemes tracker |
+| PesticideDatabase | `src/components/ai/PesticideDatabase.tsx` | Pest/disease guide |
 
 ## Changes Made
 

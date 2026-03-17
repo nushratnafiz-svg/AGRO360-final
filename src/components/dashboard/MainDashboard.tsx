@@ -15,11 +15,17 @@ import { SoilAnalysisPanel } from "@/components/ai/SoilAnalysisPanel";
 import { PlantAdvicePanel } from "@/components/ai/PlantAdvicePanel";
 import { MarketAnalysisPanel } from "@/components/ai/MarketAnalysisPanel";
 import { FertilizerCalculator } from "@/components/ai/FertilizerCalculator";
+import { PesticideDatabase } from "@/components/ai/PesticideDatabase";
+import { GovernmentSchemes } from "@/components/ai/GovernmentSchemes";
 import { WeatherAnalysisPanel } from "@/components/ai/WeatherAnalysisPanel";
 import { DiseaseDetectionPanel } from "./DiseaseDetectionPanel";
 import { AIChatPanel } from "@/components/chat/AIChatPanel";
 import { ModelManager } from "@/components/models/ModelManager";
 import { SettingsPanel } from "./SettingsPanel";
+import { ConnectivityIndicator } from "@/components/ui/ConnectivityIndicator";
+import { WeatherAlerts } from "@/components/ui/WeatherAlerts";
+import { MultiFarmManager } from "@/components/ui/MultiFarmManager";
+import { ExportReports } from "@/components/ui/ExportReports";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import { Activity, AlertTriangle, Leaf } from "lucide-react";
@@ -140,6 +146,11 @@ export function MainDashboard() {
       case "plants":      return <PlantAdvicePanel />;
       case "disease":     return <DiseaseDetectionPanel />;
       case "fertilizer":  return <FertilizerCalculator />;
+      case "pesticide":   return <PesticideDatabase />;
+      case "alerts":      return <WeatherAlerts />;
+      case "farms":       return <MultiFarmManager />;
+      case "schemes":     return <GovernmentSchemes />;
+      case "export":      return <ExportReports />;
       case "chat":        return <div className="h-[calc(100vh-180px)]"><AIChatPanel /></div>;
       case "models":      return <ModelManager />;
       case "settings":    return <SettingsPanel />;
@@ -164,8 +175,13 @@ export function MainDashboard() {
             </span>
           </div>
 
-          {/* Right header area */}
+            {/* Right header area */}
           <div className="flex items-center gap-3">
+            {/* Connectivity indicator */}
+            <div className="hidden sm:block">
+              <ConnectivityIndicator />
+            </div>
+
             {/* Sensor live indicator */}
             {state.sensorData && (
               <div className="hidden md:flex items-center gap-2 text-xs bg-slate-900 border border-slate-700 rounded-full px-3 py-1.5">

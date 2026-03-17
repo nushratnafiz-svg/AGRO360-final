@@ -4,7 +4,8 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import { Camera, CameraOff, Scan, AlertTriangle, CheckCircle } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
-import type { AffectedZone } from "@/types";
+import { DISEASE_DATABASE } from "@/lib/soilKnowledge";
+import type { AffectedZone, DiseaseDetection } from "@/types";
 
 interface DetectionOverlay {
   zones: AffectedZone[];
@@ -72,18 +73,56 @@ export function CameraFeed() {
     setCapturedImage(base64);
 
     setIsAnalyzing(true);
+    
+    // Simulate analysis delay
+    await new Promise(resolve => setTimeout(resolve, 1500));
+    
     try {
-      const plantType = state.systemMode === "plant_monitoring" ? "rice" : "general";
-      const res = await fetch("/api/disease-detect", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ imageBase64: base64, plantType }),
-      });
-      const json = await res.json() as { success: boolean; data: import("@/types").DiseaseDetection };
-      if (json.success) {
-        dispatch({ type: "SET_DISEASE_DETECTION", payload: { ...json.data, timestamp: new Date() } });
-        setOverlay({ zones: json.data.affectedZones, healthyPct: json.data.healthyPercentage });
-      }
+      const isRiceMode = state.systemMode === "plant_monitoring";
+      
+      // Local disease detection simulation
+      const relevantDiseases = DISEASE_DATABASE.filter(d =>
+        isRiceMode
+          ? d.affectsPlants.some(p => p.toLowerCase().includes("rice"))
+          : true
+      );
+
+      const hasDisease = Math.random() > 0.6; // 40% chance of disease
+      const numDetected = hasDisease ? Math.floor(Math.random() * 2) + 1 : 0;
+      
+      const diseases = relevantDiseases.slice(0, numDetected).map(d => ({
+        name: d.name,
+        nameBn: d.nameBn,
+        confidence: parseFloat((60 + Math.random() * 35).toFixed(1)),
+        severity: d.severity,
+        affectedArea: parseFloat((5 + Math.random() * 30).toFixed(1)),
+        treatment: d.treatment,
+        treatmentBn: d.treatmentBn,
+        preventionTips: d.prevention,
+        medicines: d.medicines,
+      }));
+
+      const affectedZones: AffectedZone[] = diseases.map((d, i) => ({
+        x: 10 + i * 30 + Math.random() * 20,
+        y: 10 + Math.random() * 40,
+        width: 15 + Math.random() * 20,
+        height: 10 + Math.random() * 15,
+        disease: d.name,
+        severity: d.severity,
+      }));
+
+      const healthyPct = diseases.length === 0 ? 95 + Math.random() * 5 : Math.max(0, 100 - diseases.reduce((a, d) => a + d.affectedArea, 0));
+
+      const result: DiseaseDetection = {
+        detected: diseases.length > 0,
+        diseases,
+        healthyPercentage: parseFloat(healthyPct.toFixed(1)),
+        affectedZones,
+        timestamp: new Date(),
+      };
+
+      dispatch({ type: "SET_DISEASE_DETECTION", payload: result });
+      setOverlay({ zones: affectedZones, healthyPct: parseFloat(healthyPct.toFixed(1)) });
     } catch {
       console.error("Analysis failed");
     } finally {

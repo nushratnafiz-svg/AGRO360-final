@@ -2,7 +2,7 @@
 // AgriAI - Type Definitions
 // ============================
 
-export type Language = "en" | "bn";
+export type Language = "en" | "bn" | "hi";
 
 export type SystemMode = "soil_detection" | "plant_monitoring" | "harvest";
 

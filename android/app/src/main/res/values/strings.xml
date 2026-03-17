@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AgriAI</string>
+    <string name="title_activity_main">AgriAI</string>
+    <string name="package_name">com.agriai.farmassistant</string>
+    <string name="custom_url_scheme">com.agriai.farmassistant</string>
+</resources>

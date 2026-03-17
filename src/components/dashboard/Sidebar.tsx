@@ -3,7 +3,7 @@
 import {
   LayoutDashboard, Cpu, Camera, Microscope, Sprout,
   Stethoscope, Calculator, MessageSquare, Settings, Brain,
-  ChevronLeft, ChevronRight, Leaf, Activity, TrendingUp, Cloud
+  ChevronLeft, ChevronRight, Leaf, Activity, TrendingUp, Cloud, Bug, Bell, Building2, MapPin, FileText
 } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
@@ -18,6 +18,11 @@ const NAV_ITEMS = [
   { id: "plants",     iconEl: <Sprout size={20} />,          key: "plantAdvice" as const },
   { id: "disease",    iconEl: <Stethoscope size={20} />,     key: "diseaseDetection" as const },
   { id: "fertilizer", iconEl: <Calculator size={20} />,      key: "fertilizer" as const },
+  { id: "pesticide",  iconEl: <Bug size={20} />,            key: "pesticide" as const },
+  { id: "alerts",     iconEl: <Bell size={20} />,            key: "alerts" as const },
+  { id: "farms",      iconEl: <MapPin size={20} />,          key: "farms" as const },
+  { id: "schemes",    iconEl: <Building2 size={20} />,       key: "schemes" as const },
+  { id: "export",     iconEl: <FileText size={20} />,        key: "exportReports" as const },
   { id: "chat",       iconEl: <MessageSquare size={20} />,   key: "aiChat" as const },
   { id: "models",     iconEl: <Brain size={20} />,          key: "models" as const },
   { id: "settings",   iconEl: <Settings size={20} />,        key: "settings" as const },
@@ -33,6 +38,11 @@ const NAV_COLORS: Record<string, string> = {
   plants: "#22c55e",
   disease: "#ef4444",
   fertilizer: "#f97316",
+  pesticide: "#dc2626",
+  alerts: "#f59e0b",
+  farms: "#22c55e",
+  schemes: "#8b5cf6",
+  export: "#6366f1",
   chat: "#6366f1",
   models: "#a855f7",
   settings: "#64748b",
