@@ -10,6 +10,7 @@ import { WeatherPanel } from "@/components/sensors/WeatherPanel";
 import { CameraFeed } from "@/components/camera/CameraFeed";
 import { SoilAnalysisPanel } from "@/components/ai/SoilAnalysisPanel";
 import { PlantAdvicePanel } from "@/components/ai/PlantAdvicePanel";
+import { MarketAnalysisPanel } from "@/components/ai/MarketAnalysisPanel";
 import { FertilizerCalculator } from "@/components/ai/FertilizerCalculator";
 import { DiseaseDetectionPanel } from "./DiseaseDetectionPanel";
 import { AIChatPanel } from "@/components/chat/AIChatPanel";
@@ -123,6 +124,7 @@ export function MainDashboard() {
       case "sensors":     return <div className="space-y-4"><SensorPanel /><WeatherPanel /></div>;
       case "camera":      return <CameraFeed />;
       case "soil":        return <SoilAnalysisPanel />;
+      case "market":      return <MarketAnalysisPanel />;
       case "plants":      return <PlantAdvicePanel />;
       case "disease":     return <DiseaseDetectionPanel />;
       case "fertilizer":  return <FertilizerCalculator />;

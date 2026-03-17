@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useCallback, useEffect } from "react";
+import { useState, useCallback } from "react";
 import { Calculator, Package, Calendar, DollarSign, Zap } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
@@ -22,27 +22,10 @@ export function FertilizerCalculator() {
   const sensor = state.sensorData;
   const soilType = state.soilAnalysis?.type ?? "Loamy";
 
-  // Auto-fill from global settings when navigating here
   const [cropName, setCropName] = useState(state.settings.selectedCrop ?? "Rice");
-  const [length, setLength] = useState("");
-  const [width, setWidth] = useState("");
-
-  // Sync with global selected crop from market analysis
-  useEffect(() => {
-    if (state.settings.selectedCrop && state.settings.selectedCrop !== cropName) {
-      setCropName(state.settings.selectedCrop);
-    }
-  }, [state.settings.selectedCrop]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  // Auto-fill field bigha from settings
-  useEffect(() => {
-    if (state.settings.fieldBigha && !length) {
-      setLength(String(state.settings.fieldBigha));
-      setWidth("1");
-      setUnit("bigha");
-    }
-  }, [state.settings.fieldBigha]); // eslint-disable-line react-hooks/exhaustive-deps
-  const [unit, setUnit] = useState("meters");
+  const [length, setLength] = useState(state.settings.fieldBigha ? String(state.settings.fieldBigha) : "");
+  const [width, setWidth] = useState(state.settings.fieldBigha ? "1" : "");
+  const [unit, setUnit] = useState(state.settings.fieldBigha ? "bigha" : "meters");
   const [calculating, setCalculating] = useState(false);
   const [result, setResult] = useState<ReturnType<typeof calculateFertilizer> | null>(null);
   const [fieldInfo, setFieldInfo] = useState<{ areaM2: number; areaAcres: number; areaBigha: number } | null>(null);

@@ -3,7 +3,7 @@
 import {
   LayoutDashboard, Cpu, Camera, Microscope, Sprout,
   Stethoscope, Calculator, MessageSquare, Settings, Brain,
-  ChevronLeft, ChevronRight, Leaf, Activity
+  ChevronLeft, ChevronRight, Leaf, Activity, TrendingUp
 } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
@@ -13,11 +13,12 @@ const NAV_ITEMS = [
   { id: "sensors",    iconEl: <Activity size={20} />,        key: "sensors" as const },
   { id: "camera",     iconEl: <Camera size={20} />,          key: "camera" as const },
   { id: "soil",       iconEl: <Microscope size={20} />,      key: "soilAnalysis" as const },
+  { id: "market",     iconEl: <TrendingUp size={20} />,      key: "market" as const },
   { id: "plants",     iconEl: <Sprout size={20} />,          key: "plantAdvice" as const },
   { id: "disease",    iconEl: <Stethoscope size={20} />,     key: "diseaseDetection" as const },
   { id: "fertilizer", iconEl: <Calculator size={20} />,      key: "fertilizer" as const },
   { id: "chat",       iconEl: <MessageSquare size={20} />,   key: "aiChat" as const },
-  { id: "models",     iconEl: <Brain size={20} />,           key: "models" as const },
+  { id: "models",     iconEl: <Brain size={20} />,          key: "models" as const },
   { id: "settings",   iconEl: <Settings size={20} />,        key: "settings" as const },
 ];
 
@@ -26,6 +27,7 @@ const NAV_COLORS: Record<string, string> = {
   sensors: "#06b6d4",
   camera: "#8b5cf6",
   soil: "#f59e0b",
+  market: "#22c55e",
   plants: "#22c55e",
   disease: "#ef4444",
   fertilizer: "#f97316",

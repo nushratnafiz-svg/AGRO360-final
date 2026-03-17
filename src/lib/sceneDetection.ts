@@ -77,7 +77,7 @@ export function detectScene(input: SceneAnalysisInput): SceneDetection {
   const { greenCoverage, brownCoverage, cropName } = input;
   
   // Use green coverage to determine scene
-  let scene: SceneType;
+  let scene: SceneType = "unknown";
   let confidence = 75;
   
   // If crop info available, cross-reference with expected growth stage
