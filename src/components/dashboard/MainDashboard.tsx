@@ -15,6 +15,7 @@ import { SoilAnalysisPanel } from "@/components/ai/SoilAnalysisPanel";
 import { PlantAdvicePanel } from "@/components/ai/PlantAdvicePanel";
 import { MarketAnalysisPanel } from "@/components/ai/MarketAnalysisPanel";
 import { FertilizerCalculator } from "@/components/ai/FertilizerCalculator";
+import { WeatherAnalysisPanel } from "@/components/ai/WeatherAnalysisPanel";
 import { DiseaseDetectionPanel } from "./DiseaseDetectionPanel";
 import { AIChatPanel } from "@/components/chat/AIChatPanel";
 import { ModelManager } from "@/components/models/ModelManager";
@@ -135,6 +136,7 @@ export function MainDashboard() {
       case "camera":      return <CameraFeed />;
       case "soil":        return <SoilAnalysisPanel />;
       case "market":      return <MarketAnalysisPanel />;
+      case "weather":     return <WeatherAnalysisPanel />;
       case "plants":      return <PlantAdvicePanel />;
       case "disease":     return <DiseaseDetectionPanel />;
       case "fertilizer":  return <FertilizerCalculator />;
