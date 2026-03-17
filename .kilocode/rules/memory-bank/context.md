@@ -1,87 +1,103 @@
-# Active Context: Next.js Starter Template
+# Active Context: AgriAI - Smart Agriculture Intelligence System
 
 ## Current State
 
-**Template Status**: ✅ Ready for development
+**Project Status**: ✅ Full AgriAI dashboard built and production-ready
 
-The template is a clean Next.js 16 starter with TypeScript and Tailwind CSS 4. It's ready for AI-assisted expansion to build any type of application.
+Complete smart farming AI dashboard with Arduino sensor integration, camera-based disease detection, 3-model AI system, multilingual support (English + Bangla), and advanced fertilizer calculator.
 
 ## Recently Completed
 
-- [x] Base Next.js 16 setup with App Router
-- [x] TypeScript configuration with strict mode
-- [x] Tailwind CSS 4 integration
-- [x] ESLint configuration
-- [x] Memory bank documentation
-- [x] Recipe system for common features
+- [x] Full AgriAI dashboard application built from scratch
+- [x] Arduino sensor integration (DHT11 + Soil Moisture) via Web Serial API
+- [x] Live camera feed with real-time disease detection overlays
+- [x] AI Soil Detection Model system (load .h5/.json/.tflite)
+- [x] AI Rice Disease Detection Model
+- [x] AI Tree Disease Detection Model  
+- [x] Fertilizer Calculator Engine (sensor-aware, soil-aware)
+- [x] Field measurement system (meters/feet/bigha/katha/acres)
+- [x] Plant Advice AI (top 15 crops with scoring)
+- [x] Disease Detection with treatment database (5 diseases)
+- [x] AI Chat Advisor (English + Bangla)
+- [x] Open-Meteo weather integration (no API key needed)
+- [x] 7-day weather forecast
+- [x] System Mode switching (Soil Detection → Plant Monitoring → Harvest)
+- [x] Bilingual UI (English + Bangla)
+- [x] Notification toast system
+- [x] Sensor history charts (recharts)
+- [x] Gauge charts for soil moisture
+- [x] Dark theme with futuristic design
+- [x] All builds passing (typecheck + lint + next build)
 
 ## Current Structure
 
 | File/Directory | Purpose | Status |
 |----------------|---------|--------|
-| `src/app/page.tsx` | Home page | ✅ Ready |
-| `src/app/layout.tsx` | Root layout | ✅ Ready |
-| `src/app/globals.css` | Global styles | ✅ Ready |
-| `.kilocode/` | AI context & recipes | ✅ Ready |
+| `src/app/page.tsx` | Main entry → MainDashboard | ✅ Ready |
+| `src/app/layout.tsx` | Root layout with AppProvider | ✅ Ready |
+| `src/app/globals.css` | Dark theme + animations | ✅ Ready |
+| `src/app/api/arduino/` | Mock/real sensor data API | ✅ Ready |
+| `src/app/api/weather/` | Open-Meteo weather API | ✅ Ready |
+| `src/app/api/ai-chat/` | AI chat response API | ✅ Ready |
+| `src/app/api/plant-advice/` | Plant recommendation API | ✅ Ready |
+| `src/app/api/fertilizer-calc/` | Fertilizer calculation API | ✅ Ready |
+| `src/app/api/disease-detect/` | Disease detection API | ✅ Ready |
+| `src/store/appStore.ts` | Global state (Context + useReducer) | ✅ Ready |
+| `src/types/index.ts` | All TypeScript types | ✅ Ready |
+| `src/lib/translations.ts` | EN/BN translations | ✅ Ready |
+| `src/lib/soilKnowledge.ts` | Soil DB + Disease DB + Plant DB | ✅ Ready |
+| `src/lib/fertilizerEngine.ts` | Fertilizer calculation engine | ✅ Ready |
+| `src/lib/aiEngine.ts` | AI advice engine | ✅ Ready |
+| `src/components/dashboard/` | Main dashboard, sidebar, settings | ✅ Ready |
+| `src/components/sensors/` | Sensor panel + weather panel | ✅ Ready |
+| `src/components/camera/` | Live camera feed + disease overlay | ✅ Ready |
+| `src/components/ai/` | Soil analysis, plant advice, fertilizer | ✅ Ready |
+| `src/components/chat/` | AI chat panel | ✅ Ready |
+| `src/components/models/` | Model loader (3 AI models) | ✅ Ready |
+| `src/components/ui/` | GaugeChart, StatusBadge | ✅ Ready |
 
-## Current Focus
+## Architecture
 
-The template is ready. Next steps depend on user requirements:
+- **Framework**: Next.js 16 App Router + React 19 + TypeScript
+- **Styling**: Tailwind CSS 4 with custom dark theme
+- **State**: React Context + useReducer (no external lib)
+- **Charts**: Recharts (line charts, history)
+- **Icons**: Lucide React
+- **AI**: Rule-based engine in `src/lib/aiEngine.ts` + TF.js ready for real models
+- **Weather**: Open-Meteo free API (no key required)
+- **Camera**: Web MediaDevices API + WebRTC
+- **Arduino**: Web Serial API (browser-native) + demo mode fallback
 
-1. What type of application to build
-2. What features are needed
-3. Design/branding preferences
+## Key Features
 
-## Quick Start Guide
+### 3 AI Model System
+1. **Soil Detection Model** - Load .h5/.json/.tflite → classifies Clay/Sandy/Loamy/Silty/Peaty/Chalky
+2. **Rice Disease Model** - Detects Blast, Brown Plant Hopper, Bacterial Leaf Blight, Sheath Blight
+3. **Tree Disease Model** - Detects Powdery Mildew, Early Blight, Leaf Spot, Rust
 
-### To add a new page:
+### Fertilizer Calculator
+- Takes field dimensions (any unit: m/ft/bigha/katha/acres)
+- Combines soil type + sensor NPK + temperature + moisture + pH
+- Outputs exact kg amounts for Urea, DAP, TSP, MOP, Compost, Zinc
+- 4-dose application schedule with timing
+- Cost estimate in BDT (Bangladesh Taka)
 
-Create a file at `src/app/[route]/page.tsx`:
-```tsx
-export default function NewPage() {
-  return <div>New page content</div>;
-}
-```
+### Disease Detection Overlay
+- Camera zones marked with colored bounding boxes
+- Green = healthy, Red/Orange = disease with severity
+- Disease label shown inside zone with disease name
+- Treatment and medicines shown below feed
 
-### To add components:
-
-Create `src/components/` directory and add components:
-```tsx
-// src/components/ui/Button.tsx
-export function Button({ children }: { children: React.ReactNode }) {
-  return <button className="px-4 py-2 bg-blue-600 text-white rounded">{children}</button>;
-}
-```
-
-### To add a database:
-
-Follow `.kilocode/recipes/add-database.md`
-
-### To add API routes:
-
-Create `src/app/api/[route]/route.ts`:
-```tsx
-import { NextResponse } from "next/server";
-
-export async function GET() {
-  return NextResponse.json({ message: "Hello" });
-}
-```
-
-## Available Recipes
-
-| Recipe | File | Use Case |
-|--------|------|----------|
-| Add Database | `.kilocode/recipes/add-database.md` | Data persistence with Drizzle + SQLite |
-
-## Pending Improvements
-
-- [ ] Add more recipes (auth, email, etc.)
-- [ ] Add example components
-- [ ] Add testing setup recipe
+## Dependencies Added
+- recharts: ^3.8.0
+- lucide-react: ^0.577.0
+- @tensorflow/tfjs: ^4.22.0 (for real model inference)
+- @tensorflow-models/mobilenet: ^2.1.1
+- date-fns: ^4.1.0
 
 ## Session History
 
 | Date | Changes |
 |------|---------|
 | Initial | Template created with base setup |
+| 2026-03-17 | Complete AgriAI dashboard built - full smart farming system |
