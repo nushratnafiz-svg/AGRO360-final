@@ -6,6 +6,7 @@
 import type { SensorData, SoilType, PlantAdvice, DiseaseDetection, Disease, AffectedZone } from "@/types";
 import { PLANT_DATABASE, DISEASE_DATABASE, SOIL_PROFILES } from "./soilKnowledge";
 import type { Language } from "@/types";
+import { EXTENDED_DISEASES, getIrrigationAdvice, getSoilImprovementAdvice, suggestRotation, GOVT_SCHEMES, IRRIGATION_RECIPES } from "./extendedKnowledge";
 
 // ---- Plant Recommendation Engine ----
 export function generatePlantAdvice(
@@ -111,9 +112,11 @@ export function generateAIResponse(
     sensorData?: SensorData;
     language?: Language;
     systemMode?: string;
+    weather?: { description: string };
+    activeCropName?: string;
   }
 ): string {
-  const { soilType, sensorData, language = "en", systemMode } = context;
+  const { soilType, sensorData, language = "en", systemMode, weather, activeCropName } = context;
   const msg = message.toLowerCase();
   const isBn = language === "bn";
 
@@ -191,6 +194,95 @@ export function generateAIResponse(
         ? `মাটির পিএইচ **${sensorData.ph.toFixed(1)}**। ${sensorData.ph < 6.0 ? '⚠️ অম্লীয় - চুন (ডলোমাইট লাইম) প্রয়োগ করুন।' : sensorData.ph > 7.5 ? '⚠️ ক্ষারীয় - সালফার বা জিপসাম প্রয়োগ করুন।' : '✅ পিএইচ সর্বোত্তম।'}`
         : `Soil pH is **${sensorData.ph.toFixed(1)}**. ${sensorData.ph < 6.0 ? '⚠️ Acidic - apply dolomite lime to correct.' : sensorData.ph > 7.5 ? '⚠️ Alkaline - apply sulfur or gypsum.' : '✅ pH is optimal.'}`;
     }
+  }
+
+  // Irrigation questions
+  if (msg.includes("irrigation") || msg.includes("সেচ") || msg.includes("পানি দেওয়া") || msg.includes("water need")) {
+    if (sensorData && weather) {
+      const irr = getIrrigationAdvice(
+        activeCropName || "Rice",
+        sensorData.soilMoisturePercent,
+        weather.description,
+        sensorData.temperature
+      );
+      return isBn
+        ? `💧 **সেচ পরামর্শ:** ${irr.reasonBn}\n\n📋 পদ্ধতি: ${irr.method}\n⏱️ সময়: ${irr.duration}\n📅 পরবর্তী: ${irr.nextIrrigate}`
+        : `💧 **Irrigation Advice:** ${irr.reason}\n\n📋 Method: ${irr.method}\n⏱️ Duration: ${irr.duration}\n📅 Next: ${irr.nextIrrigate}`;
+    }
+  }
+
+  // Soil improvement questions
+  if (msg.includes("improve") || msg.includes("উন্নতি") || msg.includes("মাটি ভালো") || msg.includes("soil health")) {
+    if (sensorData && soilType) {
+      const soil = getSoilImprovementAdvice(soilType, sensorData.ph, sensorData.nitrogen, sensorData.phosphorus, sensorData.potassium);
+      const actions = soil.improvements.slice(0, 3).map(a => `• ${isBn ? a.actionBn : a.action}`).join('\n');
+      return isBn
+        ? `🌱 **মাটি উন্নতির পরামর্শ:**\n\n${actions}\n\n⏱️ সময়সীমা: ${soil.timeline}`
+        : `🌱 **Soil Improvement Advice:**\n\n${actions}\n\n⏱️ Timeline: ${soil.timeline}`;
+    }
+  }
+
+  // Crop rotation
+  if (msg.includes("rotation") || msg.includes("ঘূর্ণন") || msg.includes("পর্যায়ক্রম")) {
+    if (activeCropName) {
+      const rot = suggestRotation(activeCropName, "Rabi");
+      return isBn
+        ? `🔄 **ফসল ঘূর্ণন পরামর্শ:**\n\nবর্তমান ফসল: ${activeCropName}\nপরবর্তী ফসল: ${rot.nextCrops.join(', ')}\n\nকারণ: ${rot.reasonsBn.join(', ')}`
+        : `🔄 **Crop Rotation Suggestion:**\n\nCurrent crop: ${activeCropName}\nNext crops: ${rot.nextCrops.join(', ')}\n\nWhy: ${rot.reasons.join(', ')}`;
+    }
+  }
+
+  // Pest questions
+  if (msg.includes("pest") || msg.includes("পোকা") || msg.includes("কীট")) {
+    const pests = EXTENDED_DISEASES.filter(d => d.spreadFactor.includes("Insect") || d.spreadFactor.includes("Wing"));
+    const topPest = pests[0];
+    return isBn
+      ? `🐛 **সাধারণ পোকা:** ${topPest.nameBn}\n\nলক্ষণ: ${topPest.symptomsBn[0]}\n\nচিকিৎসা: ${topPest.organicTreatmentBn[0]}\n\nপ্রতিরোধ: ${topPest.preventionBn[0]}`
+      : `🐛 **Common Pest:** ${topPest.name}\n\nSymptoms: ${topPest.symptoms[0]}\n\nTreatment: ${topPest.organicTreatment[0]}\n\nPrevention: ${topPest.prevention[0]}`;
+  }
+
+  // Government schemes
+  if (msg.includes("subsidy") || msg.includes("ভর্তুকি") || msg.includes("সরকারি") || msg.includes("scheme") || msg.includes("loan") || msg.includes("ঋণ")) {
+    const scheme = GOVT_SCHEMES[0];
+    return isBn
+      ? `🏛️ **সরকারি সুবিধা:**\n\n📌 ${scheme.nameBn}\n\nবিবরণ: ${scheme.descriptionBn}\nযোগ্যতা: ${scheme.eligibilityBn}\nআবেদন: ${scheme.howToApplyBn}`
+      : `🏛️ **Government Scheme:**\n\n📌 ${scheme.name}\n\nDescription: ${scheme.description}\nEligibility: ${scheme.eligibility}\nHow to Apply: ${scheme.howToApply}`;
+  }
+
+  // Fertilizer for specific crop
+  if (msg.includes("urea") || msg.includes("টিএসপি") || msg.includes("ডিএপি") || msg.includes("এমওপি")) {
+    return isBn
+      ? `🧪 **সার তথ্য:**\n\n• ইউরিয়া (৪৬% N): প্রধান নাইট্রোজেন সার। ৩ কিস্তিতে প্রয়োগ করুন।\n• টিএসপি (৪৬% P): ফসফরাসের জন্য। রোপণের সময় দিন।\n• এমওপি (৬০% K): পটাশিয়ামের জন্য। ফুল ও ফলের সময় দিন।\n• ডিএপি (১৮% N + ৪৬% P): সবজি ও ধানের জন্য ভালো।`
+      : `🧪 **Fertilizer Info:**\n\n• Urea (46% N): Main nitrogen fertilizer. Apply in 3 splits.\n• TSP (46% P): For phosphorus. Apply at planting.\n• MOP (60% K): For potassium. Apply at flowering/fruiting.\n• DAP (18% N + 46% P): Good for vegetables and rice.`;
+  }
+
+  // Rice specific
+  if (msg.includes("boro") || msg.includes("aman") || msg.includes("aus") || msg.includes("ধান")) {
+    return isBn
+      ? `🌾 **ধান চাষ পরামর্শ:**\n\n• বোরো: নভেম্বর-ডিসেম্বরে বীজতলা, জানুয়ারি-ফেব্রুয়ারি রোপণ, এপ্রিল-মে কাটা।\n• আমন: জুন-জুলাই রোপণ, নভেম্বর-ডিসেম্বর কাটা।\n• সেচ: গর্তে পানি রাখুন, ২ সপ্তাহ আগে পানি সরান।\n• রোগ: ব্লাস্ট ও ব্যাকটেরিয়াল ব্লাইট থেকে সাবধান!`
+      : `🌾 **Rice Cultivation Tips:**\n\n• Boro: Nov-Dec nursery, Jan-Feb transplant, Apr-May harvest.\n• Aman: Jun-Jul transplant, Nov-Dec harvest.\n• Irrigation: Maintain standing water, drain 2 weeks before harvest.\n• Watch for: Blast and Bacterial Blight diseases!`;
+  }
+
+  // Vegetable gardening
+  if (msg.includes("vegetable") || msg.includes("সবজি") || msg.includes("shabji")) {
+    return isBn
+      ? `🥬 **সবজি চাষ পরামর্শ:**\n\n• টমেটো: শীতে সেরা দাম। ছাউনি দিন। লেট ব্লাইট থেকে সাবধান।\n• বেগুন: সারা বছর চাষ হয়। ফল ছিদ্রকারী পোকা প্রধান শত্রু।\n• পেঁয়াজ: দাম ওঠানামা করে। সংরক্ষণ করলে মূল্য বাড়ে।\n• আলু: কোল্ড স্টোরেজ মুনাফা বাড়ায়।`
+      : `🥬 **Vegetable Farming Tips:**\n\n• Tomato: Best price in winter. Use stakes. Watch for late blight.\n• Eggplant: Year-round crop. Fruit borer is main pest.\n• Onion: Prices volatile. Storage increases value.\n• Potato: Cold storage multiplies profit 2-3x.`;
+  }
+
+  // Seasonal advice
+  if (msg.includes("season") || msg.includes("মৌসুম") || msg.includes("এখন কী লাগাব")) {
+    const month = new Date().getMonth() + 1;
+    if (month >= 6 && month <= 10) {
+      return isBn
+        ? `📅 **বর্তমান খারিফ মৌসুম:**\n\n• আমন ধান রোপণ করুন (জুন-জুলাই)\n• সবজি: করলা, লাফা, বাঁধাকপি\n• পাট চাষ শুরু করুন\n• বৃষ্টির পানি সংরক্ষণ করুন`
+        : `📅 **Current Kharif Season:**\n\n• Plant Aman rice (Jun-Jul)\n• Vegetables: Bitter gourd, sponge gourd, cabbage\n• Start jute cultivation\n• Harvest rainwater`;
+    } else if (month >= 11 || month <= 2) {
+      return isBn
+        ? `📅 **বর্তমান রবি মৌসুম:**\n\n• গম, সরিষা, মসুর ডাল লাগান\n• বোরো ধানের বীজতলা করুন\n• আলু, পেঁয়াজ, রসুন চাষ করুন\n• সেচের উপর নির্ভর করুন`
+        : `📅 **Current Rabi Season:**\n\n• Plant wheat, mustard, lentil\n• Prepare Boro rice nursery\n• Grow potato, onion, garlic\n• Rely on irrigation`;
+    }
+    return isBn ? "এই মৌসুমে সবজি ও ধান চাষ করুন।" : "Plant vegetables and rice in this season.";
   }
 
   // General / fallback
