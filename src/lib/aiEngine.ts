@@ -1,12 +1,13 @@
 // ============================
-// AgriAI - AI Advisory Engine
-// Rule-based + heuristic AI for plant/fertilizer/disease advice
+// AgriAI - Enhanced AI Advisory Engine
+// Rule-based + heuristic AI with comprehensive Bangladesh agriculture knowledge
 // ============================
 
 import type { SensorData, SoilType, PlantAdvice, DiseaseDetection, Disease, AffectedZone } from "@/types";
 import { PLANT_DATABASE, DISEASE_DATABASE, SOIL_PROFILES } from "./soilKnowledge";
 import type { Language } from "@/types";
-import { EXTENDED_DISEASES, getIrrigationAdvice, getSoilImprovementAdvice, suggestRotation, GOVT_SCHEMES, IRRIGATION_RECIPES } from "./extendedKnowledge";
+import { EXTENDED_DISEASES, getIrrigationAdvice, getSoilImprovementAdvice, suggestRotation, GOVT_SCHEMES, IRRIGATION_RECIPES, getSeasonalPests, SEASONAL_ALERTS, getPestAlertsForCrop } from "./extendedKnowledge";
+import { marketData, getCropCalendar, getMarketTrend, SEASONAL_CROPS } from "./marketData";
 
 // ---- Plant Recommendation Engine ----
 export function generatePlantAdvice(
@@ -247,6 +248,82 @@ export function generateAIResponse(
     return isBn
       ? `🏛️ **সরকারি সুবিধা:**\n\n📌 ${scheme.nameBn}\n\nবিবরণ: ${scheme.descriptionBn}\nযোগ্যতা: ${scheme.eligibilityBn}\nআবেদন: ${scheme.howToApplyBn}`
       : `🏛️ **Government Scheme:**\n\n📌 ${scheme.name}\n\nDescription: ${scheme.description}\nEligibility: ${scheme.eligibility}\nHow to Apply: ${scheme.howToApply}`;
+  }
+
+  // Market prices / prices
+  if (msg.includes("price") || msg.includes("দাম") || msg.includes("বাজার") || msg.includes("market") || msg.includes("sell")) {
+    const crops = marketData.slice(0, 5);
+    const prices = crops.map(c => `${c.name}: ৳${c.pricePerKg}/kg`).join('\n');
+    return isBn
+      ? `📊 **বর্তমান বাজার দাম:**\n\n${prices}\n\nসর্বশেষ আপডেট: ${new Date().toLocaleDateString('bn-BD')}`
+      : `📊 **Current Market Prices:**\n\n${prices}\n\nLast updated: ${new Date().toLocaleDateString()}`;
+  }
+
+  // When to harvest
+  if (msg.includes("harvest") || msg.includes("কাটা") || msg.includes("তোলা") || msg.includes("মৌসুম")) {
+    if (activeCropName) {
+      const calendar = getCropCalendar(activeCropName);
+      return isBn
+        ? `🌾 **${activeCropName} চাষ পরিকল্পনা:**\n\n📅 বীজতলা: ${calendar.nurseryBn}\n🌱 রোপণ: ${calendar.plantingBn}\n🔄 সেচ: ${calendar.irrigationBn}\n🪓 কাটা: ${calendar.harvestBn}\n📈 ফলন: ${calendar.yieldBn}`
+        : `🌾 **${activeCropName} Cultivation Calendar:**\n\n📅 Nursery: ${calendar.nursery}\n🌱 Planting: ${calendar.planting}\n🔄 Irrigation: ${calendar.irrigation}\n🪓 Harvest: ${calendar.harvest}\n📈 Yield: ${calendar.yield}`;
+    }
+    return isBn
+      ? "ফসলের নাম বলুন আমি কাটার সময় বলে দেব।"
+      : "Tell me the crop name and I'll tell you when to harvest.";
+  }
+
+  // Profit calculation
+  if (msg.includes("profit") || msg.includes("মুনাফা") || msg.includes("আয়") || msg.includes("income")) {
+    return isBn
+      ? `💰 **মুনাফা পরামর্শ:**\n\n• সংরক্ষণ করুন: আলু, পেঁয়াজ, রসুন ঠান্ডা জায়গায় রাখুন\n• বিক্রয় সময়: সবজি সকালে বাজারে নিয়ে যান\n• একত্রে বিক্রি: পাইকারদের সাথে চুক্তি করুন\n• মূল্য তুলনা: Khulna, Dhaka, Chattogram বাজার দেখুন`
+      : `💰 **Profit Maximization Tips:**\n\n• Store produce: Keep potato, onion, garlic in cool storage\n• Sell at right time: Take vegetables to market early morning\n• Bulk selling: Contract with wholesalers for steady income\n• Price comparison: Check Khulna, Dhaka, Chattogram markets`;
+  }
+
+  // Seed selection
+  if (msg.includes("seed") || msg.includes("বীজ") || msg.includes("জাত") || msg.includes("variety")) {
+    return isBn
+      ? `🌱 **বীজ/জাত পরামর্শ:**\n\n**ধান:**\n• বোরো: ব্রি-ধান ২৮, ব্রি-ধান ৮৯\n• আমন: ব্রি-ধান ৭৫, ব্রি-ধান ৫২\n\n**সবজি:**\n• টমেটো: বারি টমেটো-৩, ক্লাউড\n• বেগুন: বারি বেগুন-৪\n\n**গম:** বারি গম-২৫, গম-৩০`
+      : `🌱 **Seed/Variety Recommendations:**\n\n**Rice:**\n• Boro: BRRI dhan28, BRRI dhan89\n• Aman: BRRI dhan75, BRRI dhan52\n\n**Vegetables:**\n• Tomato: BARI Tomato-3, Cloud\n• Eggplant: BARI Begun-4\n\n**Wheat:** BARI Wheat-25, Wheat-30`;
+  }
+
+  // Weather forecast
+  if (msg.includes("weather") || msg.includes("আবহাওয়া") || msg.includes("বৃষ্টি") || msg.includes("rain")) {
+    if (weather) {
+      return isBn
+        ? `🌤️ **আবহাওয়া পরামর্শ:**\n\nবর্তমান: ${weather.description}\nতাপমাত্রা: ${sensorData ? `${sensorData.temperature.toFixed(1)}°সে` : 'N/A'}\nআর্দ্রতা: ${sensorData ? `${sensorData.humidity.toFixed(0)}%` : 'N/A'}\n\n${weather.description.toLowerCase().includes('rain') ? '🌧️ বৃষ্টির সম্ভাবনা - সেচ বন্ধ রাখুন!' : '☀️ সেচ চালিয়ে যান'}\n${sensorData && sensorData.temperature > 35 ? '🔥 গরম - শস্য রক্ষা করুন!' : ''}`
+        : `🌤️ **Weather Advisory:**\n\nCurrent: ${weather.description}\nTemperature: ${sensorData ? `${sensorData.temperature.toFixed(1)}°C` : 'N/A'}\nHumidity: ${sensorData ? `${sensorData.humidity.toFixed(0)}%` : 'N/A'}\n\n${weather.description.toLowerCase().includes('rain') ? '🌧️ Rain expected - skip irrigation!' : '☀️ Continue irrigation'}\n${sensorData && sensorData.temperature > 35 ? '🔥 Heat stress - protect crops!' : ''}`;
+    }
+    return isBn
+      ? "আবহাওয়া তথ্য লোড হচ্ছে... কিছুক্ষণ পর চেষ্টা করুন।"
+      : "Weather data loading... Please try again shortly.";
+  }
+
+  // Climate change adaptation
+  if (msg.includes("climate") || msg.includes("জলবায়ু") || msg.includes("গরম") || msg.includes("heat") || msg.includes("খরা")) {
+    return isBn
+      ? `🌡️ **জলবায়ু অভিযোজন পরামর্শ:**\n\n• খরা সহনশীল জাত ব্যবহার করুন\n• সেচের সময় সকালে বা সন্ধ্যায় করুন\n• মালচিং করে পানি সংরক্ষণ করুন\n• বৃষ্টির পানি সংগ্রহ করুন\n• শস্য বীমা করুন\n• আগামী ফসলের জন্য প্রস্তুতি নিন`
+      : `🌡️ **Climate Adaptation Tips:**\n\n• Use drought-tolerant varieties\n• Irrigate in early morning or evening\n• Apply mulching to conserve water\n• Harvest rainwater for dry season\n• Consider crop insurance\n• Plan for next season early`;
+  }
+
+  // Organic farming
+  if (msg.includes("organic") || msg.includes("জৈব") || msg.includes("ভেষজ") || msg.includes("natural")) {
+    return isBn
+      ? `🌿 **জৈব চাষ পরামর্শ:**\n\n• কম্পোস্ট সার: গোবর, খড়, ছাই মিশিয়ে ৩-৪ মাস রাখুন\n• নিম তেল: পোকা প্রতিরোধে ৫মিলি/লি পানিতে\n• ট্রাইকোডার্মা: ছত্রাক প্রতিরোধে মাটিতে প্রয়োগ\n• আঠাযুক্ত ফাঁদ: পোকা ধরতে ব্যবহার করুন\n• ফসল পর্যায়ক্রম: মাটির স্বাস্থ্য বজায় রাখুন`
+      : `🌿 **Organic Farming Tips:**\n\n• Compost: Mix cow dung, straw, ash for 3-4 months\n• Neem oil: 5ml/L water for pest control\n• Trichoderma: Apply to soil for fungal control\n• Sticky traps: Use for catching insects\n• Crop rotation: Maintain soil health`;
+  }
+
+  // Post-harvest
+  if (msg.includes("storage") || msg.includes("সংরক্ষণ") || msg.includes("রাখা") || msg.includes("after harvest")) {
+    return isBn
+      ? `📦 **সংরক্ষণ পরামর্শ:**\n\n**আলু:**\n• শীতল, অন্ধকার জায়গায় রাখুন\n• আলো থেকে দূরে রাখুন (সবুজ হয়)\n• স্তুপে ৫০ কেজির বেশি না\n\n**পেঁয়াজ/রসুন:**\n• শুকনো, বাতাসযুক্ত জায়গায়\n• জালি বা ঝুড়িতে ঝুলিয়ে রাখুন\n• ফ্রিজে রাখলে শুকনো করে প্যাকেটে\n\n**ধান:**\n• ১৪% আর্দ্রতায় সংরক্ষণ\n• ধুলো ও পোকা থেকে রক্ষা করুন`
+      : `📦 **Storage Recommendations:**\n\n**Potato:**\n• Store in cool, dark place\n• Keep away from light (turns green)\n• Don't stack more than 50kg\n\n**Onion/Garlic:**\n• Dry, ventilated area\n• Hang in nets or baskets\n• If refrigerate, dry first and seal\n\n**Rice:**\n• Store at 14% moisture\n• Protect from dust and pests`;
+  }
+
+  // Livestock integration
+  if (msg.includes("cow") || msg.includes("গরু") || msg.includes("poultry") || msg.includes("মুরগি") || msg.includes("fish") || msg.includes("মাছ")) {
+    return isBn
+      ? `🐄 **পশুপালন + চাষ সমন্বয়:**\n\n• গোবর → কম্পোস্ট → সার (২-৩ টন/বিঘা)\n• মুরগির বিষ্ঠা → মাটির উর্বরতা বাড়ায়\n• মাছ চাষ: ধানের মাঠে পুকুর খনন\n• আখের সাথে গরু পালন লাভজনক\n• মৎস্য চাষে পানি সেচে কাজে লাগে`
+      : `🐄 **Livestock + Crop Integration:**\n\n• Cow dung → Compost → Fertilizer (2-3 tons/bigha)\n• Poultry manure increases soil fertility\n• Fish farming: Dig ponds in rice fields\n• Sugarcane + cattle farming is profitable\n• Fish pond water excellent for irrigation`;
   }
 
   // Fertilizer for specific crop

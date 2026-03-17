@@ -429,3 +429,75 @@ export const GOVT_SCHEMES = [
     howToApplyBn: "নিকটতম কোল্ড স্টোরেজ অ্যাসোসিয়েশনে যোগাযোগ",
   },
 ];
+
+// ====== SEASONAL PEST ALERTS ======
+export interface SeasonalAlert {
+  season: string;
+  seasonBn: string;
+  months: number[];
+  pests: { name: string; nameBn: string; risk: string; riskBn: string; prevention: string; preventionBn: string }[];
+  diseases: { name: string; nameBn: string; crops: string[]; warning: string; warningBn: string }[];
+}
+
+export const SEASONAL_ALERTS: SeasonalAlert[] = [
+  {
+    season: "Kharif (Monsoon)",
+    seasonBn: "খারিফ (বর্ষা)",
+    months: [6, 7, 8, 9, 10],
+    pests: [
+      { name: "Brown Plant Hopper", nameBn: "বাদামী গাছফড়িং", risk: "High in late Kharif", riskBn: "খারিফের শেষে বেশি", prevention: "Use light traps, avoid excess N", preventionBn: "আলোর ফাঁদ, বেশি N এড়িয়ে" },
+      { name: "Stem Borer", nameBn: "কাণ্ড ছিদ্রকারী", risk: "Peak in July-August", riskBn: "জুলাই-আগস্টে সর্বোচ্চ", prevention: "Remove dead hearts, spray neem", preventionBn: "মরা হৃদয় সরান, নিম স্প্রে" },
+      { name: "Gall Midge", nameBn: "পাতা মাছি", risk: "High humidity favor", riskBn: "উচ্চ আর্দ্রতা পছন্দ", prevention: "Early planting, resistant variety", preventionBn: "তাড়াতাড়ি রোপণ, প্রতিরোধী জাত" },
+    ],
+    diseases: [
+      { name: "Blast", nameBn: "ব্লাস্ট", crops: ["Rice"], warning: "High humidity >80% promotes blast", warningBn: "আর্দ্রতা >৮০% ব্লাস্ট বাড়ায়" },
+      { name: "Bacterial Blight", nameBn: "ব্যাকটেরিয়াল ব্লাইট", crops: ["Rice"], warning: "Spread by rain and irrigation water", warningBn: "বৃষ্টি ও সেচের পানিতে ছড়ায়" },
+      { name: "Downy Mildew", nameBn: "ডাউনি মিলডিউ", crops: ["Maize", "Millets"], warning: "High humidity favors this", warningBn: "উচ্চ আর্দ্রতা পছন্দ করে" },
+    ],
+  },
+  {
+    season: "Rabi (Winter)",
+    seasonBn: "রবি (শীত)",
+    months: [11, 12, 1, 2, 3],
+    pests: [
+      { name: "Aphid", nameBn: "উকুন পোকা", risk: "Peak in winter", riskBn: "শীতে সর্বোচ্চ", prevention: "Neem spray, remove weeds", preventionBn: "নিম স্প্রে, আগাছা সরান" },
+      { name: "Diamond Back Moth", nameBn: "ডায়মন্ড ব্যাক মথ", risk: "Winter vegetable pest", riskBn: "শীতের সবজির পোকা", prevention: "Bt spray, pheromone traps", preventionBn: "বিটি স্প্রে, ফেরোমন ফাঁদ" },
+      { name: "Pod Borer", nameBn: "ফল ছিদ্রকারী", risk: "Pulse crops affected", riskBn: "ডাল ফসলে আক্রমণ", prevention: "Hand picking, neem oil", preventionBn: "হাতে তোলা, নিম তেল" },
+    ],
+    diseases: [
+      { name: "Rust", nameBn: "মরিচা", crops: ["Wheat", "Lentil"], warning: "Cool humid weather", warningBn: "শীতল আর্দ্র আবহাওয়া" },
+      { name: "Powdery Mildew", nameBn: "চুনি রোগ", crops: ["Wheat", "Mustard", "Peas"], warning: "Moderate humidity", warningBn: "মাঝারি আর্দ্রতা" },
+      { name: "Late Blight", nameBn: "লেট ব্লাইট", crops: ["Potato", "Tomato"], warning: "Cool wet conditions", warningBn: "শীতল ভেজা পরিস্থিতি" },
+    ],
+  },
+  {
+    season: "Pre-Kharif",
+    seasonBn: "প্রি-খারিফ",
+    months: [4, 5],
+    pests: [
+      { name: "Fruit Fly", nameBn: "ফল মাছি", risk: "Summer fruit trees", riskBn: "গ্রীষ্মের ফল গাছ", prevention: "Bait traps, bagging fruits", preventionBn: "বেইট ফাঁদ, ফল মোড়া" },
+      { name: "Mite", nameBn: "মাইট", risk: "Hot dry weather", riskBn: "গরম শুষ্ক আবহাওয়া", prevention: "Water sprays, sulfur", preventionBn: "পানির স্প্রে, সালফার" },
+    ],
+    diseases: [
+      { name: "Anthracnose", nameBn: "এনথ্রাকনোজ", crops: ["Mango", "Chili"], warning: "Pre-monsoon rain", warningBn: "বর্ষার আগে বৃষ্টি" },
+      { name: "Fruit Rot", nameBn: "ফল পচা", crops: ["Mango", "Litchi"], warning: "High temperature + humidity", warningBn: "উচ্চ তাপমাত্রা + আর্দ্রতা" },
+    ],
+  },
+];
+
+export function getSeasonalPests(month: number = new Date().getMonth() + 1): SeasonalAlert | null {
+  return SEASONAL_ALERTS.find(a => a.months.includes(month)) || null;
+}
+
+export function getPestAlertsForCrop(cropName: string, month: number = new Date().getMonth() + 1): {
+  pests: { name: string; nameBn: string; risk: string; riskBn: string; prevention: string; preventionBn: string }[];
+  diseases: { name: string; nameBn: string; warning: string; warningBn: string }[];
+} {
+  const seasonal = getSeasonalPests(month);
+  if (!seasonal) return { pests: [], diseases: [] };
+
+  const relevantPests = seasonal.pests;
+  const relevantDiseases = seasonal.diseases.filter(d => d.crops.some(c => c.toLowerCase().includes(cropName.toLowerCase())));
+
+  return { pests: relevantPests, diseases: relevantDiseases };
+}

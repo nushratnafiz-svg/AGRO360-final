@@ -370,3 +370,87 @@ export function getTopCropsForSeason(
     .sort((a, b) => b.netProfitBDT - a.netProfitBDT)
     .slice(0, 8);
 }
+
+// ====== CROP CALENDAR ======
+export interface CropCalendarInfo {
+  crop: string;
+  nursery: string;
+  nurseryBn: string;
+  planting: string;
+  plantingBn: string;
+  irrigation: string;
+  irrigationBn: string;
+  harvest: string;
+  harvestBn: string;
+  yield: string;
+  yieldBn: string;
+}
+
+export function getCropCalendar(cropName: string): CropCalendarInfo {
+  const crop = CROP_MARKET_DATA.find(c => 
+    c.name.toLowerCase().includes(cropName.toLowerCase()) ||
+    c.nameBn.includes(cropName)
+  );
+
+  if (!crop) {
+    return {
+      crop: cropName,
+      nursery: "Check local calendar",
+      nurseryBn: "স্থানীয় ক্যালেন্ডার দেখুন",
+      planting: "Check local calendar",
+      plantingBn: "স্থানীয় ক্যালেন্ডার দেখুন",
+      irrigation: "As needed",
+      irrigationBn: "প্রয়োজন অনুযায়ী",
+      harvest: "Check local calendar",
+      harvestBn: "স্থানীয় ক্যালেন্ডার দেখুন",
+      yield: "~1000 kg/bigha",
+      yieldBn: "~১০০০ কেজি/বিঘা",
+    };
+  }
+
+  const formatMonths = (months: BDMonth[], lang: "en" | "bn" = "en") => {
+    const names = months.map(m => lang === "bn" ? BD_MONTH_NAMES[m].bn : BD_MONTH_NAMES[m].en);
+    return names.join(", ");
+  };
+
+  return {
+    crop: crop.name,
+    nursery: crop.plantMonths[0] > 6 ? `Start ${formatMonths(crop.plantMonths).toLowerCase()}` : `Nov-Dec`,
+    nurseryBn: crop.plantMonths[0] > 6 ? formatMonths(crop.plantMonths, "bn") : "নভে-ডিসে",
+    planting: `${formatMonths(crop.plantMonths)}`,
+    plantingBn: formatMonths(crop.plantMonths, "bn"),
+    irrigation: crop.waterNeed === "Very High" ? "Keep field flooded" : crop.waterNeed === "High" ? "Regular irrigation" : "Moderate watering",
+    irrigationBn: crop.waterNeed === "Very High" ? "মাঠে পানি রাখুন" : crop.waterNeed === "High" ? "নিয়মিত সেচ" : "মাঝারি সেচ",
+    harvest: `${formatMonths(crop.harvestMonths)}`,
+    harvestBn: formatMonths(crop.harvestMonths, "bn"),
+    yield: `~${crop.yieldKgPerBigha} kg/bigha`,
+    yieldBn: `~${crop.yieldKgPerBigha} কেজি/বিঘা`,
+  };
+}
+
+// Alias for backward compatibility
+export const marketData = CROP_MARKET_DATA;
+
+// Market trend helper
+export function getMarketTrend(cropName: string): { trend: string; reason: string } {
+  const crop = CROP_MARKET_DATA.find(c => 
+    c.name.toLowerCase().includes(cropName.toLowerCase()) ||
+    c.nameBn.includes(cropName)
+  );
+  
+  if (!crop) {
+    return { trend: "Unknown", reason: "Crop not found in database" };
+  }
+  
+  return {
+    trend: crop.demandTrend,
+    reason: crop.tips,
+  };
+}
+
+// Seasonal crops helper
+export const SEASONAL_CROPS = {
+  Kharif: ["Boro Rice", "Aman Rice", "Aus Rice", "Jute", "Maize", "Sesame", "Pulses"],
+  Rabi: ["Wheat", "Mustard", "Lentil", "Potato", "Onion", "Garlic", "Vegetables"],
+  YearRound: ["Tomato", "Eggplant", "Chili", "Papaya", "Banana"],
+};

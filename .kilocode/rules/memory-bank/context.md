@@ -29,6 +29,45 @@ Complete smart farming AI dashboard with Arduino sensor integration, camera-base
 - [x] Dark theme with futuristic design
 - [x] All builds passing (typecheck + lint + next build)
 
+## New Features Added (2026-03-17)
+
+- [x] Enhanced AI Engine with comprehensive advice topics:
+  - Market prices queries
+  - Harvest calendar queries
+  - Profit calculation advice
+  - Seed/variety recommendations
+  - Weather-based advisory
+  - Climate change adaptation tips
+  - Organic farming guidance
+  - Post-harvest storage advice
+  - Livestock integration tips
+- [x] Improved Sensor Data Synchronization:
+  - Manual sync button with status indicator
+  - Last sync timestamp display
+  - Connection error handling
+  - Better auto-refresh (minimum 3 seconds)
+- [x] Farm Diary Feature:
+  - Track farming activities by date
+  - Record crop stages (Seedling → Flowering → Fruiting → Harvest)
+  - Attach sensor snapshots to entries
+  - Delete entries capability
+- [x] Harvest Prediction System:
+  - Days since planting calculation
+  - Days to harvest countdown
+  - Growth progress bar
+  - Harvest readiness indicators
+  - Crop calendar integration
+- [x] Seasonal Pest Alerts:
+  - Month-based pest warnings
+  - Crop-specific disease alerts
+  - Prevention tips for each pest
+  - Seasonal overview (Kharif/Rabi/Pre-Kharif)
+- [x] Market Data Exports:
+  - `marketData` - crop market information
+  - `getCropCalendar()` - crop cultivation calendar
+  - `getMarketTrend()` - demand trends
+  - `SEASONAL_CROPS` - seasonal crop lists
+
 ## Current Structure
 
 | File/Directory | Purpose | Status |

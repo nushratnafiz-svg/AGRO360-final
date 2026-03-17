@@ -67,6 +67,7 @@ type Action =
   | { type: "SET_MARKET_ANALYSIS"; payload: MarketAnalysis[] }
   | { type: "SET_SCENE_DETECTION"; payload: SceneDetection }
   | { type: "ADD_CROP_DIARY"; payload: CropDiaryEntry }
+  | { type: "DELETE_CROP_DIARY"; payload: string }
   | { type: "SET_HARVEST_ALERT"; payload: HarvestAlert | null }
   | { type: "SET_PLANTING_DAYS"; payload: number | null }
   | { type: "SET_ACTIVE_CROP"; payload: string | null };
@@ -167,6 +168,8 @@ function reducer(state: AppState, action: Action): AppState {
       return { ...state, sceneDetection: action.payload };
     case "ADD_CROP_DIARY":
       return { ...state, cropDiary: [...state.cropDiary, action.payload] };
+    case "DELETE_CROP_DIARY":
+      return { ...state, cropDiary: state.cropDiary.filter(e => e.id !== action.payload) };
     case "SET_HARVEST_ALERT":
       return { ...state, harvestAlert: action.payload };
     case "SET_PLANTING_DAYS":

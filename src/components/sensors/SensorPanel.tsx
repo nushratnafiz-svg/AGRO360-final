@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useCallback } from "react";
-import { Thermometer, Droplets, FlaskConical, Zap, Sun, Activity } from "lucide-react";
+import { useEffect, useCallback, useState } from "react";
+import { Thermometer, Droplets, FlaskConical, Zap, Sun, Activity, RefreshCw, Wifi, WifiOff } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import type { SensorData } from "@/types";
 import { GaugeChart } from "@/components/ui/GaugeChart";
 import {
-  LineChart, Line, ResponsiveContainer, Tooltip, XAxis
+  LineChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis
 } from "recharts";
 
 interface SensorCardProps {
@@ -71,22 +71,36 @@ export function SensorPanel() {
   const lang = state.settings.language;
   const sensor = state.sensorData;
   const history = state.sensorHistory;
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [lastSync, setLastSync] = useState<Date | null>(null);
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const fetchSensorData = useCallback(async () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
+    setSyncError(null);
     try {
       const res = await fetch("/api/arduino");
       const json = await res.json() as { success: boolean; data: SensorData };
       if (json.success) {
         dispatch({ type: "SET_SENSOR_DATA", payload: { ...json.data, timestamp: new Date() } });
+        setLastSync(new Date());
+      } else {
+        setSyncError("Failed to get sensor data");
       }
-    } catch {
-      console.error("Failed to fetch sensor data");
+    } catch (err) {
+      setSyncError("Connection failed");
+      console.error("Failed to fetch sensor data", err);
+    } finally {
+      setIsRefreshing(false);
     }
-  }, [dispatch]);
+  }, [dispatch, isRefreshing]);
 
+  // Initial fetch and auto-refresh
   useEffect(() => {
     void fetchSensorData();
-    const interval = setInterval(() => { void fetchSensorData(); }, (state.settings.autoRefreshInterval ?? 5) * 1000);
+    const intervalMs = Math.max(3000, (state.settings.autoRefreshInterval ?? 5) * 1000);
+    const interval = setInterval(() => { void fetchSensorData(); }, intervalMs);
     return () => clearInterval(interval);
   }, [fetchSensorData, state.settings.autoRefreshInterval]);
 
@@ -109,10 +123,32 @@ export function SensorPanel() {
 
   return (
     <div className="space-y-4">
-      {/* Live indicator */}
-      <div className="flex items-center gap-2 text-sm text-slate-400">
-        <span className="w-2 h-2 rounded-full bg-green-400 pulse-dot" />
-        <span>{t("sensors", lang)} — {t("loading", lang).replace("...", "")} {new Date(sensor.timestamp).toLocaleTimeString()}</span>
+      {/* Sync status bar */}
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <div className="flex items-center gap-2 text-sm text-slate-400">
+          <span className={`w-2 h-2 rounded-full ${sensor ? "bg-green-400" : "bg-yellow-400"} pulse-dot`} />
+          <span>{t("sensors", lang)} — {sensor ? new Date(sensor.timestamp).toLocaleTimeString() : t("loading", lang)}</span>
+          {lastSync && (
+            <span className="text-xs text-slate-500 ml-2">
+              (Synced: {lastSync.toLocaleTimeString()})
+            </span>
+          )}
+        </div>
+        <div className="flex items-center gap-2">
+          {syncError && (
+            <span className="text-xs text-red-400 flex items-center gap-1">
+              <WifiOff size={12} /> {syncError}
+            </span>
+          )}
+          <button
+            onClick={() => { void fetchSensorData(); }}
+            disabled={isRefreshing}
+            className="flex items-center gap-1 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs text-slate-300 transition-colors disabled:opacity-50"
+          >
+            <RefreshCw size={14} className={isRefreshing ? "animate-spin" : ""} />
+            {isRefreshing ? "Syncing..." : "Sync Now"}
+          </button>
+        </div>
       </div>
 
       {/* Sensor grid */}
