@@ -1,7 +1,7 @@
 "use client";
 
-import { useState, useCallback, useRef } from "react";
-import { Microscope, Upload, Brain, ChevronDown, ChevronUp } from "lucide-react";
+import { useState, useCallback } from "react";
+import { Microscope, Brain, ChevronDown, ChevronUp } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import { SOIL_PROFILES } from "@/lib/soilKnowledge";
@@ -26,7 +26,6 @@ export function SoilAnalysisPanel() {
   const [analyzing, setAnalyzing] = useState(false);
   const [manualSoil, setManualSoil] = useState<SoilType | "">("");
   const [showDetails, setShowDetails] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const runAnalysis = useCallback(async (soilTypeOverride?: SoilType) => {
     const sensor = state.sensorData;
@@ -97,15 +96,6 @@ export function SoilAnalysisPanel() {
           <Brain size={14} />
           {analyzing ? t("analyzing", lang) : t("analyzeNow", lang)}
         </button>
-        <button
-          onClick={() => fileRef.current?.click()}
-          className="flex items-center gap-1.5 px-4 py-2 bg-blue-600/20 border border-blue-500/40 text-blue-400 rounded-lg text-sm font-medium hover:bg-blue-600/30 transition"
-        >
-          <Upload size={14} />
-          {lang === "bn" ? "ছবি আপলোড" : "Upload Image"}
-        </button>
-        <input ref={fileRef} type="file" accept="image/*" className="hidden"
-          onChange={() => void runAnalysis()} />
       </div>
 
       {/* Manual override */}

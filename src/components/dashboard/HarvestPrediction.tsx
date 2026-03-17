@@ -36,15 +36,14 @@ export function HarvestPrediction() {
     return () => clearInterval(interval);
   }, []);
 
-  // Find first planting entry from diary
-  const plantingEntry = diary.find(e => e.stage === "Seedling" || e.stage === "Vegetative");
-  const plantingDate = plantingEntry ? new Date(plantingEntry.date) : null;
-  
+  // Calculate days since planting from diary entry
   const daysSincePlanting = useMemo(() => {
-    if (plantingDate === null) return plantingDays ?? 0;
-    const pd = plantingDate;
+    const plantingEntry = diary.find(e => e.stage === "Seedling" || e.stage === "Vegetative");
+    if (!plantingEntry) return plantingDays ?? 0;
+    const pd = new Date(plantingEntry.date);
+    if (currentTime === 0) return plantingDays ?? 0;
     return Math.floor((currentTime - pd.getTime()) / (1000 * 60 * 60 * 24));
-  }, [plantingDate, plantingDays, currentTime]);
+  }, [diary, plantingDays, currentTime]);
 
   const maturityDays = activeCrop ? CROP_MATURITY_DAYS[activeCrop] || 90 : null;
   

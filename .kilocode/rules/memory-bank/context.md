@@ -140,3 +140,19 @@ Complete smart farming AI dashboard with Arduino sensor integration, camera-base
 |------|---------|
 | Initial | Template created with base setup |
 | 2026-03-17 | Complete AgriAI dashboard built - full smart farming system |
+| 2026-03-17 | Enhanced AI engine, Farm Diary, Harvest Prediction, Seasonal Alerts - all integrated into dashboard |
+
+## New Components Added
+
+| Component | File | Purpose |
+|-----------|------|---------|
+| FarmDiary | `src/components/dashboard/FarmDiary.tsx` | Track farming activities |
+| HarvestPrediction | `src/components/dashboard/HarvestPrediction.tsx` | Days to harvest countdown |
+| SeasonalAlertsPanel | `src/components/dashboard/SeasonalAlertsPanel.tsx` | Month-based pest alerts |
+
+## Changes Made
+
+- Removed image upload option from Soil Analysis - uses live camera only
+- Added all new components to main dashboard view
+- Improved sensor sync with manual refresh button
+- All lint/typecheck passing

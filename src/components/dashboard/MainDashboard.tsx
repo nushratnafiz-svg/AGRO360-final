@@ -5,6 +5,9 @@ import { Sidebar } from "./Sidebar";
 import { ArduinoConnector } from "./ArduinoConnector";
 import { SystemModeSelector } from "./SystemModeSelector";
 import { NotificationToast } from "./NotificationToast";
+import { FarmDiary } from "./FarmDiary";
+import { HarvestPrediction } from "./HarvestPrediction";
+import { SeasonalAlertsPanel } from "./SeasonalAlertsPanel";
 import { SensorPanel } from "@/components/sensors/SensorPanel";
 import { WeatherPanel } from "@/components/sensors/WeatherPanel";
 import { CameraFeed } from "@/components/camera/CameraFeed";
@@ -90,7 +93,14 @@ function DashboardHome() {
         </div>
         <div className="space-y-4">
           <WeatherPanel />
+          <SeasonalAlertsPanel />
         </div>
+      </div>
+
+      {/* Farm Diary + Harvest Prediction */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <FarmDiary />
+        <HarvestPrediction />
       </div>
 
       {/* Camera + Soil side by side */}
