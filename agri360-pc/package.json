@@ -1,0 +1,20 @@
+{
+  "name": "agri360-pc",
+  "version": "1.0.0",
+  "description": "Agri360 - Smart Agriculture PC Hub",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dev": "electron ."
+  },
+  "dependencies": {
+    "electron": "^28.0.0",
+    "serialport": "^10.5.0",
+    "@serialport/parser-readline": "^10.5.0",
+    "ws": "^8.14.2",
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "qrcode": "^1.5.3",
+    "uuid": "^9.0.0"
+  }
+}

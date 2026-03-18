@@ -114,7 +114,8 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
   };
 
   const handleConnect = () => {
-    connectToHub(customIP, password);
+    const ip = customIP || "192.168.1.100:8765";
+    connectToHub(ip, password);
   };
 
   useEffect(() => {
@@ -125,6 +126,9 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
       setCustomIP(savedIP);
       setPassword(savedPwd);
       connectToHub(savedIP, savedPwd);
+    } else {
+      // Set default port
+      setCustomIP("192.168.1.100:8765");
     }
   }, []);
 
