@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Agri360 - Smart Agriculture</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { font-family: 'Poppins', sans-serif; background: #0f172a; min-height: 100vh; color: white; }
+    .glass { background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(71, 85, 105, 0.5); border-radius: 1rem; }
+    .sensor-card { transition: all 0.3s; background: linear-gradient(145deg, #1e293b, #0f172a); }
+    .sensor-card:hover { transform: translateY(-3px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+    .mode-btn { transition: all 0.3s; }
+    .mode-btn.active { background: linear-gradient(135deg, #22c55e, #16a34a); box-shadow: 0 0 20px rgba(34, 197, 94, 0.4); }
+    .status-pulse { animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }
+    .glow { box-shadow: 0 0 30px rgba(34, 197, 94, 0.3); }
+  </style>
+</head>
+<body>
+  <!-- Header -->
+  <div class="bg-gradient-to-r from-green-600 to-emerald-600 px-6 py-4 flex justify-between items-center">
+    <div class="flex items-center gap-3">
+      <div class="w-12 h-12 bg-white/20 rounded-xl flex items-center justify-center text-2xl">🌾</div>
+      <div>
+        <h1 class="font-bold text-xl">Agri360</h1>
+        <p class="text-xs text-white/70">Smart Agriculture System</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-3">
+      <div id="cloudIndicator" class="bg-white/20 px-3 py-1 rounded-full flex items-center gap-2">
+        <div id="cloudDot" class="w-2 h-2 rounded-full bg-white/50"></div>
+        <span id="cloudText" class="text-sm">Cloud</span>
+      </div>
+      <div id="arduinoIndicator" class="bg-white/20 px-3 py-1 rounded-full flex items-center gap-2">
+        <div id="arduinoDot" class="w-2 h-2 rounded-full bg-white/50"></div>
+        <span id="arduinoText" class="text-sm">Arduino</span>
+      </div>
+      <div class="bg-white/20 px-3 py-1 rounded-full">
+        <span id="deviceCount" class="font-bold">0</span> Devices
+      </div>
+    </div>
+  </div>
+
+  <div class="p-6">
+    <!-- Mode Selection -->
+    <div class="glass p-4 mb-6">
+      <div class="flex items-center justify-between">
+        <h2 class="font-bold text-green-400">🎛️ Operation Mode</h2>
+        <div class="flex gap-2">
+          <button onclick="setMode('host')" id="hostBtn" class="mode-btn active px-6 py-2 rounded-lg font-medium">
+            🏠 Host Server
+          </button>
+          <button onclick="setMode('connect')" id="connectBtn" class="mode-btn px-6 py-2 rounded-lg font-medium bg-slate-700">
+            📡 Connect to Server
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Host Mode Panel -->
+    <div id="hostPanel" class="space-y-6">
+      <!-- Connection Info -->
+      <div class="glass p-6">
+        <h2 class="font-bold text-green-400 mb-4">🔗 Server Details</h2>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="bg-slate-800/50 p-4 rounded-xl">
+            <div class="text-xs text-slate-400">Hub ID</div>
+            <div id="hubId" class="font-mono font-bold text-yellow-400 text-lg">------</div>
+          </div>
+          <div class="bg-slate-800/50 p-4 rounded-xl">
+            <div class="text-xs text-slate-400">Password</div>
+            <div id="hubPassword" class="font-mono font-bold text-green-400 text-lg">------</div>
+          </div>
+          <div class="bg-slate-800/50 p-4 rounded-xl">
+            <div class="text-xs text-slate-400">Local Address</div>
+            <div id="localIP" class="font-mono text-blue-400 text-lg">------:8765</div>
+          </div>
+          <div class="bg-slate-800/50 p-4 rounded-xl">
+            <div class="text-xs text-slate-400">Status</div>
+            <div id="hostStatus" class="font-bold text-green-400">● Hosting</div>
+          </div>
+        </div>
+        
+        <!-- Cloud Settings -->
+        <div class="mt-4 pt-4 border-t border-slate-700">
+          <div class="flex gap-2">
+            <input id="cloudUrl" type="text" placeholder="Cloud Server URL (ws://ip:port)" 
+              class="flex-1 bg-slate-800 border border-slate-600 rounded-lg px-4 py-2 text-white">
+            <button onclick="connectCloud()" class="bg-purple-600 hover:bg-purple-700 px-4 py-2 rounded-lg">☁️ Connect</button>
+            <button onclick="disconnectCloud()" class="bg-red-600 hover:bg-red-700 px-4 py-2 rounded-lg">❌</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sensors -->
+      <div class="glass p-6">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="font-bold text-green-400">📊 Live Sensors</h2>
+          <span id="lastUpdate" class="text-xs text-slate-500">--</span>
+        </div>
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+          <div class="sensor-card p-4 rounded-xl text-center border border-green-500/20">
+            <div class="text-3xl mb-2">🌡️</div>
+            <div id="temperature" class="text-3xl font-bold text-green-400">--</div>
+            <div class="text-slate-400 text-sm">Temperature °C</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-blue-500/20">
+            <div class="text-3xl mb-2">💧</div>
+            <div id="humidity" class="text-3xl font-bold text-blue-400">--</div>
+            <div class="text-slate-400 text-sm">Humidity %</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-cyan-500/20">
+            <div class="text-3xl mb-2">🌍</div>
+            <div id="soilMoisture" class="text-3xl font-bold text-cyan-400">--</div>
+            <div class="text-slate-400 text-sm">Soil Moisture %</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-yellow-500/20">
+            <div class="text-3xl mb-2">☀️</div>
+            <div id="light" class="text-3xl font-bold text-yellow-400">--</div>
+            <div class="text-slate-400 text-sm">Light Level</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-purple-500/20">
+            <div class="text-3xl mb-2">📊</div>
+            <div id="ph" class="text-3xl font-bold text-purple-400">--</div>
+            <div class="text-slate-400 text-sm">pH Level</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-red-500/20">
+            <div class="text-3xl mb-2">🔬</div>
+            <div id="nitrogen" class="text-3xl font-bold text-red-400">--</div>
+            <div class="text-slate-400 text-sm">Nitrogen (N)</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-orange-500/20">
+            <div class="text-3xl mb-2">⚗️</div>
+            <div id="phosphorus" class="text-3xl font-bold text-orange-400">--</div>
+            <div class="text-slate-400 text-sm">Phosphorus (P)</div>
+          </div>
+          <div class="sensor-card p-4 rounded-xl text-center border border-pink-500/20">
+            <div class="text-3xl mb-2">🧪</div>
+            <div id="potassium" class="text-3xl font-bold text-pink-400">--</div>
+            <div class="text-slate-400 text-sm">Potassium (K)</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arduino -->
+      <div class="glass p-6">
+        <h2 class="font-bold text-green-400 mb-4">🔌 Arduino Connection</h2>
+        <div class="flex flex-wrap gap-2">
+          <select id="arduinoPort" class="bg-slate-800 border border-slate-600 rounded-lg px-4 py-2 text-white">
+            <option value="COM3">COM3</option>
+            <option value="COM4">COM4</option>
+            <option value="COM5">COM5</option>
+            <option value="/dev/ttyUSB0">Linux: /dev/ttyUSB0</option>
+          </select>
+          <button onclick="connectArduino()" class="bg-green-600 hover:bg-green-700 px-6 py-2 rounded-lg">🔗 Connect</button>
+          <button onclick="disconnectArduino()" class="bg-red-600 hover:bg-red-700 px-6 py-2 rounded-lg">❌ Disconnect</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Connect Mode Panel -->
+    <div id="connectPanel" class="hidden space-y-6">
+      <div class="glass p-6">
+        <h2 class="font-bold text-blue-400 mb-4">📡 Connect to Server</h2>
+        <div class="space-y-4">
+          <div>
+            <label class="text-sm text-slate-400">Server Address</label>
+            <input id="serverIP" type="text" placeholder="192.168.1.100:8765" 
+              class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white text-lg">
+          </div>
+          <div>
+            <label class="text-sm text-slate-400">Password</label>
+            <input id="serverPassword" type="text" placeholder="Enter server password" 
+              class="w-full bg-slate-800 border border-slate-600 rounded-lg px-4 py-3 text-white text-lg">
+          </div>
+          <button onclick="connectToServer()" class="w-full bg-blue-600 hover:bg-blue-700 py-3 rounded-lg font-bold text-lg">
+            🔗 Connect
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const { ipcRenderer } = require('electron');
+    let currentMode = 'host';
+
+    function updateSensorDisplay(data) {
+      ['temperature','humidity','soilMoisture','light','ph','nitrogen','phosphorus','potassium'].forEach(key => {
+        document.getElementById(key).textContent = data[key]?.toFixed(1) || '--';
+      });
+      document.getElementById('lastUpdate').textContent = 'Updated: ' + new Date().toLocaleTimeString();
+    }
+
+    function updateStatus(config) {
+      document.getElementById('hubId').textContent = config.hubId;
+      document.getElementById('hubPassword').textContent = config.password;
+      document.getElementById('localIP').textContent = config.localIP + ':' + config.port;
+      
+      updateArduinoStatus(config.arduinoConnected);
+      updateCloudStatus(config.cloudConnected);
+      updateDeviceCount(config.isHosting ? 'Hosting' : 'Client');
+    }
+
+    function updateArduinoStatus(connected) {
+      const dot = document.getElementById('arduinoDot');
+      const text = document.getElementById('arduinoText');
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-green-400 status-pulse';
+        text.textContent = 'Connected';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-white/50';
+        text.textContent = 'Demo';
+      }
+    }
+
+    function updateCloudStatus(connected) {
+      const dot = document.getElementById('cloudDot');
+      const text = document.getElementById('cloudText');
+      if (connected) {
+        dot.className = 'w-2 h-2 rounded-full bg-green-400 status-pulse';
+        text.textContent = 'Online';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-white/50';
+        text.textContent = 'Offline';
+      }
+    }
+
+    function updateDeviceCount(status) {
+      document.getElementById('deviceCount').textContent = status;
+    }
+
+    function setMode(mode) {
+      currentMode = mode;
+      document.getElementById('hostBtn').className = mode === 'host' ? 'mode-btn active px-6 py-2 rounded-lg font-medium' : 'mode-btn px-6 py-2 rounded-lg font-medium bg-slate-700';
+      document.getElementById('connectBtn').className = mode === 'connect' ? 'mode-btn active px-6 py-2 rounded-lg font-medium' : 'mode-btn px-6 py-2 rounded-lg font-medium bg-slate-700';
+      document.getElementById('hostPanel').className = mode === 'host' ? 'space-y-6' : 'hidden';
+      document.getElementById('connectPanel').className = mode === 'connect' ? 'space-y-6' : 'hidden';
+      ipcRenderer.invoke('set-mode', mode);
+    }
+
+    function connectArduino() { ipcRenderer.invoke('connect-arduino', document.getElementById('arduinoPort').value); }
+    function disconnectArduino() { ipcRenderer.invoke('disconnect-arduino'); }
+    function connectCloud() { ipcRenderer.invoke('connect-cloud', document.getElementById('cloudUrl').value); }
+    function disconnectCloud() { ipcRenderer.invoke('disconnect-cloud'); }
+    function connectToServer() { alert('Use mobile app to connect to server!'); }
+
+    ipcRenderer.on('sensor-data', (e, data) => updateSensorDisplay(data));
+    ipcRenderer.on('arduino-status', (e, connected) => updateArduinoStatus(connected));
+    ipcRenderer.on('cloud-status', (e, connected) => updateCloudStatus(connected));
+    ipcRenderer.on('cloud-devices', (e, msg) => updateDeviceCount('Cloud Device'));
+
+    ipcRenderer.invoke('get-config').then(updateStatus);
+    ipcRenderer.invoke('get-sensors').then(updateSensorDisplay);
+  </script>
+</body>
+</html>

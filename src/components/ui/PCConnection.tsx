@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback } from "react";
-import { Wifi, WifiOff, RefreshCw, Server, Key, Smartphone, CheckCircle, XCircle, QrCode } from "lucide-react";
+import { Wifi, WifiOff, RefreshCw, Server, Key, Smartphone, CheckCircle, XCircle, Radio, Globe, Home } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 
 interface PCConnectionProps {
@@ -10,28 +10,31 @@ interface PCConnectionProps {
 
 export function PCConnection({ compact = false }: PCConnectionProps) {
   const { state, dispatch } = useAppStore();
+  const [mode, setMode] = useState<"host" | "connect">("connect");
   const [hubId, setHubId] = useState("");
   const [password, setPassword] = useState("");
   const [customIP, setCustomIP] = useState("");
+  const [cloudIP, setCloudIP] = useState("");
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [ws, setWs] = useState<WebSocket | null>(null);
   const [lastSync, setLastSync] = useState<Date | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [hubName, setHubName] = useState("PC Hub");
+  const [hubName, setHubName] = useState("Agri360");
+  const [availableHubs, setAvailableHubs] = useState<any[]>([]);
 
   const lang = state.settings.language;
   const isEn = lang === "en";
   const isBn = lang === "bn";
   const isHi = lang === "hi";
 
-  const connectToHub = useCallback((ip: string, pwd: string) => {
-    if (!ip || !pwd) return;
+  const connectToHub = useCallback((url: string, pwd: string, isCloud: boolean = false) => {
+    if (!url || !pwd) return;
     
     setConnecting(true);
     setError(null);
 
-    const wsUrl = `ws://${ip}/ws`;
+    const wsUrl = isCloud ? `ws://${cloudIP}/ws` : `ws://${url}/ws`;
     console.log("Connecting to Hub:", wsUrl);
 
     const wsConn = new WebSocket(wsUrl);
@@ -52,9 +55,10 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
           setConnected(true);
           setConnecting(false);
           setWs(wsConn);
-          setHubName(msg.hubName || "PC Hub");
-          localStorage.setItem("agriai_hub_ip", ip);
+          setHubName(msg.hubName || "Agri360");
+          localStorage.setItem("agriai_hub_ip", url);
           localStorage.setItem("agriai_hub_pwd", pwd);
+          localStorage.setItem("agriai_cloud_ip", cloudIP);
         }
         
         if (msg.type === 'auth_failed') {
@@ -82,6 +86,10 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
           });
           setLastSync(new Date());
         }
+        
+        if (msg.type === 'hub_list') {
+          setAvailableHubs(msg.hubs || []);
+        }
       } catch (e) {}
     };
 
@@ -103,7 +111,7 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
         wsConn.close();
       }
     }, 10000);
-  }, [dispatch]);
+  }, [dispatch, cloudIP]);
 
   const disconnect = () => {
     if (ws) {
@@ -118,17 +126,24 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
     connectToHub(ip, password);
   };
 
+  const handleCloudConnect = () => {
+    if (!cloudIP || !password) return;
+    connectToHub("", password, true);
+  };
+
   useEffect(() => {
     const savedIP = localStorage.getItem("agriai_hub_ip");
     const savedPwd = localStorage.getItem("agriai_hub_pwd");
+    const savedCloud = localStorage.getItem("agriai_cloud_ip");
     
     if (savedIP && savedPwd) {
       setCustomIP(savedIP);
       setPassword(savedPwd);
-      connectToHub(savedIP, savedPwd);
+    }
+    if (savedCloud) {
+      setCloudIP(savedCloud);
     } else {
-      // Set default port
-      setCustomIP("192.168.1.100:8765");
+      setCloudIP("localhost:10000");
     }
   }, []);
 
@@ -153,24 +168,26 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
 
   return (
     <div className="bg-slate-900 border border-slate-700 rounded-xl overflow-hidden">
-      <div className="px-5 py-4 border-b border-slate-700 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          {connected ? (
-            <Wifi size={18} className="text-green-400" />
-          ) : (
-            <Smartphone size={18} className="text-slate-400" />
-          )}
-          <h3 className="font-bold text-slate-100">
-            {isEn ? "Connect to PC Hub" : isHi ? "PC हब से कनेक्ट करें" : "PC হাবে সংযুক্ত করুন"}
-          </h3>
-        </div>
-        
-        {connected && (
-          <div className="flex items-center gap-2">
-            <CheckCircle size={14} className="text-green-400" />
-            <span className="text-xs text-green-400">{hubName}</span>
-          </div>
-        )}
+      <div className="px-5 py-4 border-b border-slate-700">
+        <h3 className="font-bold text-slate-100 flex items-center gap-2">
+          <Radio className="text-green-400" size={20} />
+          {isEn ? "Agri360 Connection" : isHi ? "Agri360 कनेक्शन" : "Agri360 সংযোগ"}
+        </h3>
+      </div>
+
+      {/* Mode Selection */}
+      <div className="px-5 py-3 border-b border-slate-700 flex gap-2">
+        <button
+          onClick={() => setMode("connect")}
+          className={`flex-1 py-2 px-4 rounded-lg font-medium flex items-center justify-center gap-2 ${
+            mode === "connect" 
+              ? "bg-green-600 text-white" 
+              : "bg-slate-800 text-slate-400"
+          }`}
+        >
+          <Globe size={18} />
+          {isEn ? "Connect" : isHi ? "कनेक्ट" : "সংযুক্ত"}
+        </button>
       </div>
 
       <div className="p-5 space-y-4">
@@ -186,9 +203,10 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
             <div className="bg-green-900/20 border border-green-500/30 rounded-xl p-4 text-center">
               <CheckCircle size={32} className="mx-auto mb-2 text-green-400" />
               <p className="font-medium text-green-400">
-                {isEn ? "Connected to PC Hub!" : isHi ? "PC हब से कनेक्ट!" : "PC হাবে সংযুক্ত!"}
+                {isEn ? "Connected to Agri360!" : isHi ? "Agri360 से कनेक्ट!" : "Agri360-এ সংযুক্ত!"}
               </p>
-              <p className="text-sm text-slate-400 mt-1">
+              <p className="text-sm text-slate-400 mt-1">{hubName}</p>
+              <p className="text-xs text-slate-500 mt-1">
                 {lastSync ? `${isEn ? "Last sync:" : isHi ? "अंतिम सिंक:" : "শেষ সিঙ্ক:"} ${lastSync.toLocaleTimeString()}` : ""}
               </p>
             </div>
@@ -202,64 +220,76 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
           </div>
         ) : (
           <>
-            <div className="space-y-3">
-              <div>
-                <label className="flex items-center gap-2 text-xs text-slate-400 mb-1.5">
-                  <Smartphone size={14} />
-                  {isEn ? "PC Hub IP Address" : isHi ? "PC हब आईपी" : "PC হাব IP ঠিকানা"}
-                </label>
+            {/* Cloud/Internet Connection */}
+            <div className="bg-purple-900/20 border border-purple-500/30 rounded-xl p-4">
+              <h4 className="font-medium text-purple-400 mb-3 flex items-center gap-2">
+                <Globe size={16} />
+                {isEn ? "🌐 Internet/Cloud Connection" : isHi ? "🌐 इंटरनेट/क्लाउड" : "🌐 ইন্টারনেট/ক্লাউড"}
+              </h4>
+              <div className="space-y-2">
                 <input
                   type="text"
-                  value={customIP}
-                  onChange={(e) => setCustomIP(e.target.value)}
-                  placeholder={isEn ? "192.168.1.100:8080" : isHi ? "192.168.1.100:8080" : "192.168.1.100:8080"}
+                  value={cloudIP}
+                  onChange={(e) => setCloudIP(e.target.value)}
+                  placeholder={isEn ? "Cloud Server IP (e.g., your-server:10000)" : "ক্লাউড সার্ভার IP"}
                   className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-white text-sm"
                 />
-              </div>
-              
-              <div>
-                <label className="flex items-center gap-2 text-xs text-slate-400 mb-1.5">
-                  <Key size={14} />
-                  {isEn ? "Hub Password" : isHi ? "हब पासवर्ड" : "হাব পাসওয়ার্ড"}
-                </label>
                 <input
                   type="text"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder={isEn ? "Enter hub password (e.g., ABC123)" : isHi ? "पासवर्ड दर्ज करें" : "পাসওয়ার্ড লিখুন"}
+                  placeholder={isEn ? "Hub Password" : "হাব পাসওয়ার্ড"}
                   className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-white text-sm font-mono uppercase"
                 />
+                <button
+                  onClick={handleCloudConnect}
+                  disabled={connecting || !password || !cloudIP}
+                  className="w-full bg-purple-600 hover:bg-purple-700 disabled:bg-slate-600 text-white py-2.5 px-4 rounded-lg font-medium flex items-center justify-center gap-2"
+                >
+                  {connecting ? <RefreshCw size={18} className="animate-spin" /> : <Globe size={18} />}
+                  {isEn ? "Connect via Cloud" : isHi ? "क्लाउड से कनेक्ट" : "ক্লাউডে সংযুক্ত করুন"}
+                </button>
               </div>
             </div>
 
-            <button
-              onClick={handleConnect}
-              disabled={connecting || !password || !customIP}
-              className="w-full bg-green-600 hover:bg-green-700 disabled:bg-slate-600 text-white py-3 px-4 rounded-xl font-medium flex items-center justify-center gap-2"
-            >
-              {connecting ? (
-                <>
-                  <RefreshCw size={18} className="animate-spin" />
-                  {isEn ? "Connecting..." : isHi ? "कनेक्ट हो रहा है..." : "সংযুক্ত হচ্ছে..."}
-                </>
-              ) : (
-                <>
-                  <Wifi size={18} />
-                  {isEn ? "Connect to Hub" : isHi ? "हब से कनेक्ट करें" : "হাবে সংযুক্ত করুন"}
-                </>
-              )}
-            </button>
+            {/* Local WiFi Connection */}
+            <div className="bg-blue-900/20 border border-blue-500/30 rounded-xl p-4">
+              <h4 className="font-medium text-blue-400 mb-3 flex items-center gap-2">
+                <Wifi size={16} />
+                {isEn ? "📶 Local WiFi Connection" : isHi ? "📶 लोकल वाईफाई" : "📶 স্থানীয় WiFi"}
+              </h4>
+              <div className="space-y-2">
+                <input
+                  type="text"
+                  value={customIP}
+                  onChange={(e) => setCustomIP(e.target.value)}
+                  placeholder={isEn ? "PC IP Address (e.g., 192.168.1.100:8765)" : "PC IP ঠিকানা"}
+                  className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-white text-sm"
+                />
+                <input
+                  type="text"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder={isEn ? "Hub Password" : "হাব পাসওয়ার্ড"}
+                  className="w-full bg-slate-800 border border-slate-600 rounded-lg px-3 py-2.5 text-white text-sm font-mono uppercase"
+                />
+                <button
+                  onClick={handleConnect}
+                  disabled={connecting || !password || !customIP}
+                  className="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-slate-600 text-white py-2.5 px-4 rounded-lg font-medium flex items-center justify-center gap-2"
+                >
+                  {connecting ? <RefreshCw size={18} className="animate-spin" /> : <Wifi size={18} />}
+                  {isEn ? "Connect via WiFi" : isHi ? "वाईफाई से कनेक्ट" : "WiFi-এ সংযুক্ত করুন"}
+                </button>
+              </div>
+            </div>
 
-            <div className="bg-slate-800 rounded-xl p-4 text-xs text-slate-400 space-y-2">
-              <strong className="text-slate-300 flex items-center gap-2">
-                <QrCode size={14} />
-                {isEn ? "How to connect:" : isHi ? "कनेक्ट कैसे करें:" : "কীভাবে সংযুক্ত করবেন:"}
-              </strong>
-              <ol className="list-decimal list-inside mt-2 space-y-1.5">
-                <li>{isEn ? "Run PC Hub on your computer" : isHi ? "कंप्यूटर पर PC Hub चलाएं" : "কম্পিউটারে PC Hub চালান"}</li>
-                <li>{isEn ? "Enter IP Address shown on PC Hub" : isHi ? "PC Hub पर दिखा IP दर्ज करें" : "PC Hub-এ দেখানো IP লিখুন"}</li>
-                <li>{isEn ? "Enter Password shown on PC Hub" : isHi ? "PC Hub पर दिखा पासवर्ड दर्ज करें" : "PC Hub-এ দেখানো পাসওয়ার্ড লিখুন"}</li>
-                <li>{isEn ? "Both devices on same WiFi" : isHi ? "दोनों एक ही WiFi पर" : "দুটি একই WiFi-তে"}</li>
+            <div className="bg-slate-800 rounded-xl p-4 text-xs text-slate-400">
+              <strong className="text-slate-300">{isEn ? "How to connect:" : isHi ? "कनेक्ट कैसे करें:" : "কীভাবে সংযুক্ত করবেন:"}</strong>
+              <ol className="list-decimal list-inside mt-2 space-y-1">
+                <li>{isEn ? "Run Agri360 on PC with Arduino" : isHi ? "PC पर Agri360 चलाएं" : "PC-তে Agri360 চালান"}</li>
+                <li>{isEn ? "Use Cloud for internet (anywhere)" : isHi ? "इंटरनेट के लिए क्लाउड का उपयोग करें" : "ইন্টারনেটের জন্য ক্লাউড ব্যবহার করুন"}</li>
+                <li>{isEn ? "Use WiFi for same network" : isHi ? "same network के लिए WiFi का उপयोग करें" : "একই নেটওয়ার্কের জন্য WiFi ব্যবহার করুন"}</li>
               </ol>
             </div>
           </>

@@ -1,0 +1,25 @@
+{
+  "name": "agri360-app",
+  "version": "1.0.0",
+  "description": "Agri360 - Smart Agriculture Management System",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win"
+  },
+  "dependencies": {
+    "electron": "^28.0.0",
+    "serialport": "^10.5.0",
+    "@serialport/parser-readline": "^10.5.0",
+    "ws": "^8.14.2",
+    "uuid": "^9.0.0"
+  },
+  "build": {
+    "appId": "com.agri360.app",
+    "productName": "Agri360",
+    "win": {
+      "target": "portable",
+      "icon": "icon.ico"
+    }
+  }
+}
