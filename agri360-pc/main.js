@@ -2,23 +2,27 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const path = require('path');
 const os = require('os');
 const http = require('http');
-const { WebSocketServer } = require('ws');
+const WebSocket = require('ws');
 const { SerialPort } = require('serialport');
 const { ReadlineParser } = require('@serialport/parser-readline');
 const { v4: uuidv4 } = require('uuid');
 const QRCode = require('qrcode');
-const express = require('express');
-const cors = require('cors');
 
 let mainWindow;
 let serialPort = null;
 let parser = null;
 let arduinoConnected = false;
 
+// Cloud connection
+let cloudWs = null;
+let cloudConnected = false;
+const CLOUD_SERVER = process.env.CLOUD_SERVER || 'wss://agri360-relay.onrender.com';
+
 const HUB_CONFIG = {
   id: uuidv4().substring(0, 8).toUpperCase(),
   password: Math.random().toString(36).substring(2, 8).toUpperCase(),
-  port: 8765
+  port: 8765,
+  name: 'Agri360 Hub'
 };
 
 let lastSensorData = {
@@ -61,7 +65,8 @@ function connectArduino(portName = 'COM3') {
         const parsed = JSON.parse(data);
         if (parsed.temperature !== undefined) {
           lastSensorData = { ...parsed, timestamp: Date.now() };
-          broadcastToAll(lastSensorData);
+          broadcastToLocal(lastSensorData);
+          broadcastToCloud(lastSensorData);
           if (mainWindow) {
             mainWindow.webContents.send('sensor-data', lastSensorData);
             mainWindow.webContents.send('arduino-status', true);
@@ -102,42 +107,96 @@ function connectArduino(portName = 'COM3') {
   }
 }
 
-function broadcastToAll(data) {
+// Cloud connection functions
+function connectToCloud() {
+  try {
+    cloudWs = new WebSocket(CLOUD_SERVER);
+
+    cloudWs.on('open', () => {
+      cloudConnected = true;
+      console.log('☁️ Connected to cloud server');
+      
+      // Register as hub
+      cloudWs.send(JSON.stringify({
+        type: 'register_hub',
+        hubId: HUB_CONFIG.id,
+        name: HUB_CONFIG.name,
+        password: HUB_CONFIG.password,
+        sensors: lastSensorData
+      }));
+
+      if (mainWindow) {
+        mainWindow.webContents.send('cloud-status', true);
+      }
+    });
+
+    cloudWs.on('message', (data) => {
+      try {
+        const msg = JSON.parse(data);
+        
+        if (msg.type === 'mobile_connected') {
+          console.log('📱 Mobile connected via cloud');
+          if (mainWindow) {
+            mainWindow.webContents.send('cloud-device-count', connectedDevices.size + 1);
+          }
+        }
+
+        if (msg.type === 'mobile_disconnected') {
+          if (mainWindow) {
+            mainWindow.webContents.send('cloud-device-count', connectedDevices.size);
+          }
+        }
+
+        if (msg.type === 'command') {
+          console.log('📨 Command from mobile:', msg.command);
+        }
+      } catch (e) {}
+    });
+
+    cloudWs.on('close', () => {
+      cloudConnected = false;
+      console.log('☁️ Cloud disconnected');
+      if (mainWindow) {
+        mainWindow.webContents.send('cloud-status', false);
+      }
+      // Reconnect after 5 seconds
+      setTimeout(connectToCloud, 5000);
+    });
+
+    cloudWs.on('error', (err) => {
+      console.log('☁️ Cloud error:', err.message);
+    });
+
+  } catch (err) {
+    console.log('☁️ Cloud connection failed:', err.message);
+  }
+}
+
+function broadcastToCloud(data) {
+  if (cloudWs && cloudConnected) {
+    cloudWs.send(JSON.stringify({
+      type: 'sensor_data',
+      data
+    }));
+  }
+}
+
+function broadcastToLocal(data) {
   connectedDevices.forEach((info, ws) => {
     if (ws.readyState === 1) {
       try {
-        ws.send(JSON.stringify({ type: 'sensor', data }));
+        ws.send(JSON.stringify({ type: 'sensor_data', data }));
       } catch (e) {}
     }
   });
 }
 
-function startSimulation() {
-  setInterval(() => {
-    lastSensorData = {
-      temperature: 24 + Math.random() * 8,
-      humidity: 45 + Math.random() * 35,
-      soilMoisture: 25 + Math.random() * 50,
-      light: Math.floor(Math.random() * 800) + 200,
-      ph: 6.0 + Math.random() * 2,
-      nitrogen: Math.floor(Math.random() * 100),
-      phosphorus: Math.floor(Math.random() * 100),
-      potassium: Math.floor(Math.random() * 100),
-      timestamp: Date.now()
-    };
-    broadcastToAll(lastSensorData);
-    if (mainWindow) {
-      mainWindow.webContents.send('sensor-data', lastSensorData);
-    }
-  }, 2000);
-}
-
-// WebSocket Server
-const wss = new WebSocketServer({ port: HUB_CONFIG.port });
+// Local WebSocket Server
+const wss = new WebSocket.Server({ port: HUB_CONFIG.port });
 
 wss.on('connection', (ws) => {
   const deviceId = uuidv4().substring(0, 8);
-  console.log(`📱 Device ${deviceId} connected`);
+  console.log(`📱 Local device ${deviceId} connected`);
   
   connectedDevices.set(ws, { id: deviceId, authenticated: false });
   
@@ -163,9 +222,9 @@ wss.on('connection', (ws) => {
           ws.send(JSON.stringify({ 
             type: 'auth_success', 
             data: lastSensorData,
-            hubName: 'Agri360 Hub'
+            hubName: HUB_CONFIG.name
           }));
-          console.log(`✅ ${deviceInfo.name} authenticated`);
+          console.log(`✅ ${deviceInfo.name} authenticated (local)`);
           if (mainWindow) {
             mainWindow.webContents.send('device-count', connectedDevices.size);
           }
@@ -200,21 +259,40 @@ function createWindow() {
   });
 
   mainWindow.loadFile('index.html');
-
-  // Open DevTools in development
-  // mainWindow.webContents.openDevTools();
 }
 
 app.whenReady().then(() => {
   createWindow();
-  startSimulation();
   
-  // Start demo mode initially
+  // Start simulation
+  setInterval(() => {
+    lastSensorData = {
+      temperature: 24 + Math.random() * 8,
+      humidity: 45 + Math.random() * 35,
+      soilMoisture: 25 + Math.random() * 50,
+      light: Math.floor(Math.random() * 800) + 200,
+      ph: 6.0 + Math.random() * 2,
+      nitrogen: Math.floor(Math.random() * 100),
+      phosphorus: Math.floor(Math.random() * 100),
+      potassium: Math.floor(Math.random() * 100),
+      timestamp: Date.now()
+    };
+    broadcastToLocal(lastSensorData);
+    broadcastToCloud(lastSensorData);
+    if (mainWindow) {
+      mainWindow.webContents.send('sensor-data', lastSensorData);
+    }
+  }, 2000);
+
+  // Connect to cloud
+  connectToCloud();
+  
   setTimeout(() => {
     if (mainWindow) {
       mainWindow.webContents.send('hub-config', {
         ...HUB_CONFIG,
-        ip: getLocalIP()
+        ip: getLocalIP(),
+        cloudServer: CLOUD_SERVER
       });
     }
   }, 1000);
@@ -230,6 +308,9 @@ app.on('window-all-closed', () => {
   if (serialPort && serialPort.isOpen) {
     serialPort.close();
   }
+  if (cloudWs) {
+    cloudWs.close();
+  }
   if (process.platform !== 'darwin') {
     app.quit();
   }
@@ -242,7 +323,8 @@ ipcMain.handle('get-hub-info', async () => {
     id: HUB_CONFIG.id,
     password: HUB_CONFIG.password,
     ip: localIP,
-    port: HUB_CONFIG.port
+    port: HUB_CONFIG.port,
+    cloud: CLOUD_SERVER
   });
   
   let qrCode = '';
@@ -253,16 +335,26 @@ ipcMain.handle('get-hub-info', async () => {
   return {
     hubId: HUB_CONFIG.id,
     password: HUB_CONFIG.password,
+    name: HUB_CONFIG.name,
     localIP,
     port: HUB_CONFIG.port,
+    cloudServer: CLOUD_SERVER,
+    cloudConnected,
     arduinoConnected,
-    devices: connectedDevices.size,
+    localDevices: connectedDevices.size,
     qrCode
   };
 });
 
 ipcMain.handle('connect-arduino', (event, port) => {
   connectArduino(port);
+  return { success: true };
+});
+
+ipcMain.handle('disconnect-arduino', () => {
+  if (serialPort && serialPort.isOpen) {
+    serialPort.close();
+  }
   return { success: true };
 });
 
@@ -273,24 +365,19 @@ ipcMain.handle('get-sensor-data', () => {
 ipcMain.handle('get-status', () => {
   return {
     arduino: arduinoConnected,
-    devices: connectedDevices.size,
+    cloud: cloudConnected,
+    localDevices: connectedDevices.size,
     ip: getLocalIP()
   };
-});
-
-ipcMain.handle('disconnect-arduino', () => {
-  if (serialPort && serialPort.isOpen) {
-    serialPort.close();
-  }
-  return { success: true };
 });
 
 console.log(`
 ╔═══════════════════════════════════════════════════════╗
 ║          🌾 Agri360 - PC Hub Starting...            ║
 ╠═══════════════════════════════════════════════════════╣
-║  WebSocket Port: ${HUB_CONFIG.port.toString().padEnd(40)}║
-║  Hub ID: ${HUB_CONFIG.id.padEnd(50)}║
-║  Password: ${HUB_CONFIG.password.padEnd(43)}║
+║  Local Port:   ${HUB_CONFIG.port.toString().padEnd(40)}║
+║  Hub ID:       ${HUB_CONFIG.id.padEnd(50)}║
+║  Password:     ${HUB_CONFIG.password.padEnd(43)}║
+║  Cloud:        ${CLOUD_SERVER.substring(0, 40).padEnd(45)}║
 ╚═══════════════════════════════════════════════════════╝
 `);

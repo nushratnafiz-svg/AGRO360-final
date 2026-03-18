@@ -65,6 +65,10 @@
       </div>
       <div class="flex items-center gap-4">
         <div class="glass rounded-lg px-3 py-2 flex items-center gap-2">
+          <div id="cloudDot" class="w-3 h-3 rounded-full bg-yellow-500"></div>
+          <span id="cloudStatus" class="text-sm">Cloud</span>
+        </div>
+        <div class="glass rounded-lg px-3 py-2 flex items-center gap-2">
           <div id="arduinoDot" class="w-3 h-3 rounded-full bg-red-500"></div>
           <span id="arduinoStatus" class="text-sm">Arduino</span>
         </div>
@@ -249,6 +253,21 @@
         document.getElementById('qrCode').src = info.qrCode;
       }
       updateArduinoStatus(info.arduinoConnected);
+      updateCloudStatus(info.cloudConnected);
+    }
+
+    function updateCloudStatus(connected) {
+      const dot = document.getElementById('cloudDot');
+      const status = document.getElementById('cloudStatus');
+      if (connected) {
+        dot.classList.remove('bg-yellow-500', 'bg-red-500');
+        dot.classList.add('bg-green-500', 'status-pulse');
+        status.textContent = 'Cloud ON';
+      } else {
+        dot.classList.remove('bg-green-500', 'status-pulse');
+        dot.classList.add('bg-yellow-500');
+        status.textContent = 'Cloud OFF';
+      }
     }
 
     function updateDeviceCount(count) {
@@ -273,11 +292,19 @@
       updateArduinoStatus(connected);
     });
 
+    ipcRenderer.on('cloud-status', (event, connected) => {
+      updateCloudStatus(connected);
+    });
+
     ipcRenderer.on('hub-config', (event, info) => {
       updateHubInfo(info);
     });
 
     ipcRenderer.on('device-count', (event, count) => {
+      updateDeviceCount(count);
+    });
+
+    ipcRenderer.on('cloud-device-count', (event, count) => {
       updateDeviceCount(count);
     });
 
