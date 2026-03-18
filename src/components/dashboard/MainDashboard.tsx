@@ -26,6 +26,7 @@ import { ConnectivityIndicator } from "@/components/ui/ConnectivityIndicator";
 import { WeatherAlerts } from "@/components/ui/WeatherAlerts";
 import { MultiFarmManager } from "@/components/ui/MultiFarmManager";
 import { ExportReports } from "@/components/ui/ExportReports";
+import { PCConnection } from "@/components/ui/PCConnection";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import { Activity, AlertTriangle, Leaf } from "lucide-react";
@@ -151,6 +152,7 @@ export function MainDashboard() {
       case "farms":       return <MultiFarmManager />;
       case "schemes":     return <GovernmentSchemes />;
       case "export":      return <ExportReports />;
+      case "pc":         return <PCConnection />;
       case "chat":        return <div className="h-[calc(100vh-180px)]"><AIChatPanel /></div>;
       case "models":      return <ModelManager />;
       case "settings":    return <SettingsPanel />;

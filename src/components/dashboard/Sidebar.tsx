@@ -3,7 +3,7 @@
 import {
   LayoutDashboard, Cpu, Camera, Microscope, Sprout,
   Stethoscope, Calculator, MessageSquare, Settings, Brain,
-  ChevronLeft, ChevronRight, Leaf, Activity, TrendingUp, Cloud, Bug, Bell, Building2, MapPin, FileText
+  ChevronLeft, ChevronRight, Leaf, Activity, TrendingUp, Cloud, Bug, Bell, Building2, MapPin, FileText, Monitor
 } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
@@ -23,6 +23,7 @@ const NAV_ITEMS = [
   { id: "farms",      iconEl: <MapPin size={20} />,          key: "farms" as const },
   { id: "schemes",    iconEl: <Building2 size={20} />,       key: "schemes" as const },
   { id: "export",     iconEl: <FileText size={20} />,        key: "exportReports" as const },
+  { id: "pc",         iconEl: <Monitor size={20} />,          key: "pcConnection" as const },
   { id: "chat",       iconEl: <MessageSquare size={20} />,   key: "aiChat" as const },
   { id: "models",     iconEl: <Brain size={20} />,          key: "models" as const },
   { id: "settings",   iconEl: <Settings size={20} />,        key: "settings" as const },
