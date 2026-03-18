@@ -17,7 +17,10 @@ interface DataStatus {
 export function DataSyncPanel() {
   const { state, dispatch } = useAppStore();
   const lang = state.settings.language;
-  const [isOnline, setIsOnline] = useState(true);
+  const [isOnline, setIsOnline] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return navigator.onLine;
+  });
   const [dataList, setDataList] = useState<DataStatus[]>([]);
   const [isSyncing, setIsSyncing] = useState(false);
 
@@ -78,13 +81,15 @@ export function DataSyncPanel() {
   }, [state.sensorData, state.weather, state.soilAnalysis, state.diseaseDetection, state.marketAnalysis, state.chatMessages]);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
-    loadDataStatus();
+    const timer = setTimeout(() => {
+      loadDataStatus();
+    }, 0);
     return () => {
+      clearTimeout(timer);
       window.removeEventListener("online", handleOnline);
       window.removeEventListener("offline", handleOffline);
     };

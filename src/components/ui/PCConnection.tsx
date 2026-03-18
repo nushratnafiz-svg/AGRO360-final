@@ -12,9 +12,18 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
   const { state, dispatch } = useAppStore();
   const [mode, setMode] = useState<"host" | "connect">("connect");
   const [hubId, setHubId] = useState("");
-  const [password, setPassword] = useState("");
-  const [customIP, setCustomIP] = useState("");
-  const [cloudIP, setCloudIP] = useState("");
+  const [password, setPassword] = useState(() => {
+    if (typeof window === 'undefined') return "";
+    return localStorage.getItem("agriai_hub_pwd") || "";
+  });
+  const [customIP, setCustomIP] = useState(() => {
+    if (typeof window === 'undefined') return "";
+    return localStorage.getItem("agriai_hub_ip") || "";
+  });
+  const [cloudIP, setCloudIP] = useState(() => {
+    if (typeof window === 'undefined') return "localhost:10000";
+    return localStorage.getItem("agriai_cloud_ip") || "localhost:10000";
+  });
   const [connected, setConnected] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [ws, setWs] = useState<WebSocket | null>(null);
@@ -132,19 +141,6 @@ export function PCConnection({ compact = false }: PCConnectionProps) {
   };
 
   useEffect(() => {
-    const savedIP = localStorage.getItem("agriai_hub_ip");
-    const savedPwd = localStorage.getItem("agriai_hub_pwd");
-    const savedCloud = localStorage.getItem("agriai_cloud_ip");
-    
-    if (savedIP && savedPwd) {
-      setCustomIP(savedIP);
-      setPassword(savedPwd);
-    }
-    if (savedCloud) {
-      setCloudIP(savedCloud);
-    } else {
-      setCloudIP("localhost:10000");
-    }
   }, []);
 
   if (compact) {

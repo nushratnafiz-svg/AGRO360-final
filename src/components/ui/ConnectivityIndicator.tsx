@@ -8,22 +8,22 @@ import { t } from "@/lib/translations";
 export function ConnectivityIndicator() {
   const { state } = useAppStore();
   const lang = state.settings.language;
-  const [isOnline, setIsOnline] = useState(true);
-  const [lastSync, setLastSync] = useState<string | null>(null);
+  const [isOnline, setIsOnline] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return navigator.onLine;
+  });
+  const [lastSync, setLastSync] = useState<string | null>(() => {
+    if (typeof window === 'undefined') return null;
+    return localStorage.getItem("agriai_last_sync");
+  });
   const [isSyncing, setIsSyncing] = useState(false);
 
   useEffect(() => {
-    setIsOnline(navigator.onLine);
-    
     const handleOnline = () => setIsOnline(true);
     const handleOffline = () => setIsOnline(false);
     
     window.addEventListener("online", handleOnline);
     window.addEventListener("offline", handleOffline);
-    
-    // Check localStorage for last sync
-    const stored = localStorage.getItem("agriai_last_sync");
-    if (stored) setLastSync(stored);
     
     return () => {
       window.removeEventListener("online", handleOnline);

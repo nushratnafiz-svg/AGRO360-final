@@ -110,10 +110,15 @@ export function SensorPanel() {
 
   // Initial fetch and auto-refresh
   useEffect(() => {
-    void fetchSensorData();
+    const timer = setTimeout(() => {
+      fetchSensorData();
+    }, 0);
     const intervalMs = Math.max(5000, (state.settings.autoRefreshInterval ?? 5) * 1000);
-    const interval = setInterval(() => { void fetchSensorData(); }, intervalMs);
-    return () => clearInterval(interval);
+    const interval = setInterval(() => { fetchSensorData(); }, intervalMs);
+    return () => {
+      clearTimeout(timer);
+      clearInterval(interval);
+    };
   }, [fetchSensorData, state.settings.autoRefreshInterval]);
 
   const chartData = history.slice(-20).map((s, i) => ({

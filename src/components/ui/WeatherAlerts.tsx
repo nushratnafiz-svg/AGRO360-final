@@ -26,8 +26,30 @@ export function WeatherAlerts() {
   const isEn = lang === "en";
   const isHi = lang === "hi";
   
-  const [alerts, setAlerts] = useState<WeatherAlert[]>([]);
-  const [enabled, setEnabled] = useState(true);
+  const [alerts, setAlerts] = useState<WeatherAlert[]>(() => {
+    if (typeof window === 'undefined') return [];
+    const saved = localStorage.getItem("agriai_weather_alerts");
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return [];
+      }
+    }
+    return [];
+  });
+  const [enabled, setEnabled] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    const saved = localStorage.getItem("agriai_alerts_enabled");
+    if (saved !== null) {
+      try {
+        return JSON.parse(saved);
+      } catch {
+        return true;
+      }
+    }
+    return true;
+  });
 
   const generateSampleAlerts = () => {
     const sampleAlerts: WeatherAlert[] = [];
@@ -111,18 +133,13 @@ export function WeatherAlerts() {
   };
 
   useEffect(() => {
-    const saved = localStorage.getItem("agriai_weather_alerts");
-    if (saved) {
-      setAlerts(JSON.parse(saved));
-    } else {
-      generateSampleAlerts();
+    if (alerts.length === 0) {
+      const timer = setTimeout(() => {
+        generateSampleAlerts();
+      }, 0);
+      return () => clearTimeout(timer);
     }
-    
-    const savedEnabled = localStorage.getItem("agriai_alerts_enabled");
-    if (savedEnabled !== null) {
-      setEnabled(JSON.parse(savedEnabled));
-    }
-  }, []);
+  }, [alerts.length, generateSampleAlerts]);
 
   useEffect(() => {
     localStorage.setItem("agriai_alerts_enabled", JSON.stringify(enabled));
