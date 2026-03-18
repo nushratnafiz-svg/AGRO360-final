@@ -13,10 +13,14 @@ let serialPort = null;
 let parser = null;
 let arduinoConnected = false;
 
-// Cloud connection
+// Cloud connection - Use localhost if running locally, or set CLOUD_SERVER env var
 let cloudWs = null;
 let cloudConnected = false;
-const CLOUD_SERVER = process.env.CLOUD_SERVER || 'wss://agri360-relay.onrender.com';
+let cloudServerUrl = process.env.CLOUD_SERVER;
+if (!cloudServerUrl) {
+  // Try to detect - if running locally, use localhost
+  cloudServerUrl = 'ws://localhost:10000'; // Change to your cloud server URL for production
+}
 
 const HUB_CONFIG = {
   id: uuidv4().substring(0, 8).toUpperCase(),
@@ -110,7 +114,7 @@ function connectArduino(portName = 'COM3') {
 // Cloud connection functions
 function connectToCloud() {
   try {
-    cloudWs = new WebSocket(CLOUD_SERVER);
+    cloudWs = new WebSocket(cloudServerUrl);
 
     cloudWs.on('open', () => {
       cloudConnected = true;
@@ -292,7 +296,7 @@ app.whenReady().then(() => {
       mainWindow.webContents.send('hub-config', {
         ...HUB_CONFIG,
         ip: getLocalIP(),
-        cloudServer: CLOUD_SERVER
+        cloudServer: cloudServerUrl
       });
     }
   }, 1000);
@@ -324,7 +328,7 @@ ipcMain.handle('get-hub-info', async () => {
     password: HUB_CONFIG.password,
     ip: localIP,
     port: HUB_CONFIG.port,
-    cloud: CLOUD_SERVER
+    cloud: cloudServerUrl
   });
   
   let qrCode = '';
@@ -338,7 +342,7 @@ ipcMain.handle('get-hub-info', async () => {
     name: HUB_CONFIG.name,
     localIP,
     port: HUB_CONFIG.port,
-    cloudServer: CLOUD_SERVER,
+    cloudServer: cloudServerUrl,
     cloudConnected,
     arduinoConnected,
     localDevices: connectedDevices.size,
@@ -378,6 +382,6 @@ console.log(`
 ║  Local Port:   ${HUB_CONFIG.port.toString().padEnd(40)}║
 ║  Hub ID:       ${HUB_CONFIG.id.padEnd(50)}║
 ║  Password:     ${HUB_CONFIG.password.padEnd(43)}║
-║  Cloud:        ${CLOUD_SERVER.substring(0, 40).padEnd(45)}║
+║  Cloud:        ${cloudServerUrl.substring(0, 40).padEnd(45)}║
 ╚═══════════════════════════════════════════════════════╝
 `);
