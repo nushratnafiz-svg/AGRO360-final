@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Mic, MicOff, Volume2, VolumeX, Bot, MessageCircle, Languages, Sparkles } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, Bot, Languages, Sparkles, MessageCircle } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 
 interface SpeechRecognition extends EventTarget {
@@ -16,18 +16,14 @@ interface SpeechRecognition extends EventTarget {
   stop: () => void;
 }
 
-interface VoiceAssistantProps {
-  compact?: boolean;
-}
-
-export function VoiceAssistant({ compact = false }: VoiceAssistantProps) {
+export function VoiceAssistant() {
   const { state, dispatch } = useAppStore();
   const lang = state.settings.language;
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [response, setResponse] = useState("");
-  const [showChat, setShowChat] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
   const [conversation, setConversation] = useState<{role: 'user' | 'assistant', text: string, lang: string}[]>([]);
   const [detectedLang, setDetectedLang] = useState<string>('en');
   const [voiceEnabled, setVoiceEnabled] = useState(true);
@@ -84,17 +80,13 @@ export function VoiceAssistant({ compact = false }: VoiceAssistantProps) {
       irrigation: { en: (state.sensorData?.soilMoisturePercent || 45) < 30 ? "Irrigation is recommended! Soil moisture is low." : "No irrigation needed now. Soil moisture is adequate.", bn: (state.sensorData?.soilMoisturePercent || 45) < 30 ? "সেচের পরামর্শ! মাটির আর্দ্রতা কম।" : "এখন সেচের প্রয়োজন নেই। মাটিতে পর্যাপ্ত আর্দ্রতা আছে।" },
       disease: { en: state.diseaseDetection?.detected ? `Warning! ${state.diseaseDetection.diseases.length} disease(s) detected. Check camera for details.` : "No diseases detected. Your crops look healthy!", bn: state.diseaseDetection?.detected ? `সতর্কতা! ${state.diseaseDetection.diseases.length}টি রোগ শনাক্ত হয়েছে।` : "কোনো রোগ শনাক্ত হয়নি। আপনার ফসল সুস্থ দেখাচ্ছে!" },
       harvest: { en: "Your crops are healthy. Expected harvest in 30-45 days depending on crop type.", bn: "আপনার ফসল সুস্থ আছে। ফসলের ধরনের উপর নির্ভর করে ৩০-৪৫ দিনের মধ্যে ফসল কাটা যাবে।" },
-      crop_health: { en: `Crop health is ${state.diseaseDetection?.healthyPercentage?.toFixed(0) || '100'} percent healthy.`, bn: `ফসলের স্বাস্থ্য ${state.diseaseDetection?.healthyPercentage?.toFixed(0) || '১০০'} শতাংশ সুস্থ।` },
       npk: { en: `NPK Levels - Nitrogen: ${state.sensorData?.nitrogen?.toFixed(0) || '50'}, Phosphorus: ${state.sensorData?.phosphorus?.toFixed(0) || '40'}, Potassium: ${state.sensorData?.potassium?.toFixed(0) || '60'}`, bn: `NPK স্তর - নাইট্রোজেন: ${state.sensorData?.nitrogen?.toFixed(0) || '৫০'}, ফসফরাস: ${state.sensorData?.phosphorus?.toFixed(0) || '৪০'}, পটাশিয়াম: ${state.sensorData?.potassium?.toFixed(0) || '৬০'}` },
-      light: { en: `Light level is ${((state.sensorData?.light || 0) / 1000).toFixed(1)}k lux.`, bn: `আলোর স্তর হলো ${((state.sensorData?.light || 0) / 1000).toFixed(1)}k লাক্স।` },
       ph: { en: `Soil pH level is ${state.sensorData?.ph?.toFixed(1) || '7.0'}.`, bn: `মাটির pH স্তর হলো ${state.sensorData?.ph?.toFixed(1) || '৭.০'}।` },
       market: { en: "Market prices: Rice 50 BDT/kg, Wheat 35, Corn 30, Potato 25, Vegetables 40-60 BDT/kg.", bn: "বাজার দাম: ধান ৫০ টাকা/কেজি, গম ৩৫, ভুট্টা ৩০, আলু ২৫, সবজি ৪০-৬০ টাকা/কেজি।" },
-      price: { en: "Current market prices: Rice 50, Wheat 35, Corn 30, Potato 25, Vegetables 40-60 BDT per kg.", bn: "বর্তমান বাজার দাম: ধান ৫০, গম ৩৫, ভুট্টা ৩০, আলু ২৫, সবজি ৪০-৬০ টাকা কেজি।" },
       scheme: { en: "Government schemes: Agricultural input subsidy, Farm mechanization, Crop insurance, Agricultural credit. Check Schemes tab.", bn: "সরকারি প্রকল্প: কৃষি ইনপুট ভর্তুকি, কৃষি যান্ত্রিকীকরণ, ফসল বীমা, কৃষি ঋণ। স্কিম ট্যাব দেখুন।" },
       pest: { en: "Common pests: Stem borer for rice, Aphids for vegetables. Check Pesticide Database for solutions.", bn: "সাধারণ পোকা: ধানের কাটুই, সবজির এফিড। পেস্টিসাইড ডাটাবেসে সমাধান দেখুন।" },
       crop: { en: "Best crops this season: Rice, Wheat, Corn, Vegetables, Potato, Onion, Garlic, Chili.", bn: "এই মৌসুমের সেরা ফসল: ধান, গম, ভুট্টা, সবজি, আলু, পেঁয়াজ, রসুন, মরিচ।" },
       help: { en: "I can answer: Weather, Sensors, Soil, Fertilizer, Irrigation, Disease, Harvest, NPK, Market prices, Government schemes, Pests, Crop advice. What do you want to know?", bn: "আমি উত্তর দিতে পারি: আবহাওয়া, সেন্সর, মাটি, সার, সেচ, রোগ, ফসল কাটা, NPK, বাজার দাম, সরকারি প্রকল্প, পোকা, ফসল পরামর্শ। আপনি কী জানতে চান?" },
-      commands: { en: "Voice commands: 'What's the weather?', 'How is my soil?', 'Tell me about fertilizer', 'Do I need irrigation?', 'Any diseases?', 'Market prices?', 'Government schemes?'", bn: "ভয়েস কমান্ড: 'আবহাওয়া কেমন?', 'মাটি কেমন?', 'সার সম্পর্কে বল', 'সেচ লাগবে?', 'কোনো রোগ আছে?', 'বাজার দাম কত?', 'সরকারি প্রকল্প?'" },
       dashboard: { en: "Opening Dashboard... You can see all sensors, weather, and crop health here.", bn: "ড্যাশবোর্ড খুলছি... এখানে সব সেন্সর, আবহাওয়া এবং ফসলের স্বাস্থ্য দেখতে পারবেন।" },
       weather_tab: { en: "Opening Weather tab... Check 7-day forecast and detailed weather information.", bn: "আবহাওয়া ট্যাব খুলছি... ৭ দিনের পূর্বাভাস এবং বিস্তারিত আবহাওয়া তথ্য দেখুন।" },
       sensor: { en: "Opening Sensors tab... View all sensor readings including temperature, humidity, soil moisture, and NPK.", bn: "সেন্সর ট্যাব খুলছি... তাপমাত্রা, আর্দ্রতা, মাটির আর্দ্রতা এবং NPK সহ সব সেন্সর রিডিং দেখুন।" },
@@ -110,12 +102,11 @@ export function VoiceAssistant({ compact = false }: VoiceAssistantProps) {
       goodbye: { en: "Goodbye! Happy farming!", bn: "বিদায়! কৃষি কাজে সফলতা কামনা করছি!" },
       yes: { en: "Great! What would you like to know?", bn: "চমৎকার! আপনি কী জানতে চান?" },
       no: { en: "No problem. Let me know if you need anything else.", bn: "কোনো সমস্যা নেই। অন্য কিছু দরকার হলে বলুন।" },
-      ok: { en: "Sure! What would you like to know?", bn: "অবশ্যই! আপনি কী জানতে চান?" },
       default: { en: "I didn't understand that. Say 'help' to see what I can answer, or ask about weather, sensors, soil, fertilizer, irrigation, disease, harvest, market prices, or government schemes.", bn: "আমি বুঝতে পারিনি। 'সাহায্য' বললে দেখতে পারেন আমি কী উত্তর দিতে পারি, অথবা আবহাওয়া, সেন্সর, মাটি, সার, সেচ, রোগ, ফসল কাটা, বাজার দাম বা সরকারি প্রকল্প সম্পর্কে জানতে চান।" }
     };
 
     let answer = responses.default;
-
+    
     const keywords: Record<string, string[]> = {
       greeting: ['hello', 'hi', 'hey', 'হ্যালো', 'নমস্কার', 'স্বাগতম'],
       weather: ['weather', 'আবহাওয়া', 'বৃষ্টি', 'rain', 'তাপমাত্রা', 'temperature'],
@@ -127,17 +118,13 @@ export function VoiceAssistant({ compact = false }: VoiceAssistantProps) {
       irrigation: ['irrigation', 'সেচ', 'পানি দেওয়া', 'water', 'আর্দ্র'],
       disease: ['disease', 'রোগ', 'পোকা', 'pest', 'insect', 'sick', 'সমস্যা'],
       harvest: ['harvest', 'ফসল', 'কাটা', 'কত দিন', 'মটর', 'কখন'],
-      crop_health: ['health', 'স্বাস্থ্য', 'ভালো', 'খারাপ', 'good', 'bad', 'সুস্থ'],
       npk: ['nitrogen', 'npk', 'ফসফরাস', 'পটাশিয়াম', 'পুষ্টি'],
-      light: ['light', 'আলো', 'সূর্য', 'lux'],
       ph: ['ph', 'পিএইচ', 'তেতো'],
       market: ['market', 'বাজার', 'দাম', 'price', 'কত টাকা', 'করে'],
-      price: ['price', 'দাম', 'কত', 'কিমা'],
       scheme: ['scheme', 'প্রকল্প', 'সরকার', 'সাহায্য', 'ভর্তুকি', 'credit', 'loan'],
       pest: ['pest', 'পোকা', 'কীট', 'কারেনা', 'insect'],
       crop: ['crop', 'ফসল', 'চাষ', 'কি লাগাব', 'ধান', 'গম', 'ভুট্টা'],
       help: ['help', 'সাহায্য', 'কি কর', 'কী করতে পার', 'বলো'],
-      commands: ['command', 'কমান্ড', 'কি বলব', 'কিভাবে'],
       dashboard: ['dashboard', 'ড্যাশবোর্ড', 'প্রধান', 'হোম', 'home', 'মূল পেজ'],
       weather_tab: ['weather tab', 'আবহাওয়া ট্যাব', 'আবহাওয়া পেজ'],
       sensor: ['sensor', 'সেন্সর', 'রিডিং', 'data', 'তথ্য'],
@@ -215,56 +202,123 @@ export function VoiceAssistant({ compact = false }: VoiceAssistantProps) {
 
   const toggleVoice = useCallback(() => { isSpeaking ? stopSpeaking() : response && speak(response, detectedLang); }, [isSpeaking, response, detectedLang, speak, stopSpeaking]);
 
-  if (compact) {
-    return (
-      <div className="flex items-center gap-2">
-        <button onClick={isListening ? stopListening : startListening} className={`p-3 rounded-full ${isListening ? 'bg-red-500 animate-pulse' : 'bg-green-600 hover:bg-green-500'}`}>
-          {isListening ? <MicOff size={20} /> : <Mic size={20} />}
-        </button>
-        {response && <button onClick={toggleVoice} className={`p-3 rounded-full ${isSpeaking ? 'bg-blue-500' : 'bg-slate-700'}`}>
-          {isSpeaking ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>}
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-4">
-      <div className="bg-gradient-to-br from-slate-800 to-slate-900 border border-slate-700 rounded-2xl p-6">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-xl flex items-center justify-center">
-              <Bot size={24} className="text-white" />
-            </div>
-            <div>
-              <h3 className="font-bold text-white flex items-center gap-2"><Sparkles size={16} className="text-yellow-400" /> Agri360 Voice Assistant</h3>
-              <p className="text-xs text-slate-400">{isListening ? 'Listening...' : isSpeaking ? 'Speaking...' : 'Tap mic to speak'}</p>
-            </div>
+    <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border border-slate-600/50 rounded-3xl p-6 shadow-2xl shadow-green-500/10">
+      {/* Header */}
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center gap-3">
+          <div className="w-14 h-14 bg-gradient-to-br from-green-400 via-emerald-500 to-teal-600 rounded-2xl flex items-center justify-center shadow-lg shadow-green-500/30">
+            <Bot size={28} className="text-white" />
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setVoiceEnabled(!voiceEnabled)} className={`p-2 rounded-lg ${voiceEnabled ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}>
-              {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
-            </button>
-            <button onClick={() => setShowChat(!showChat)} className={`p-2 rounded-lg ${showChat ? 'bg-blue-500/20 text-blue-400' : 'bg-slate-700'}`}>
-              <MessageCircle size={18} />
-            </button>
+          <div>
+            <h3 className="font-bold text-white text-lg flex items-center gap-2">
+              <Sparkles size={16} className="text-yellow-400" />
+              Agri360 AI
+            </h3>
+            <p className="text-xs text-slate-400">
+              {isListening ? '🎤 Listening...' : isSpeaking ? '🔊 Speaking...' : 'Tap to speak'}
+            </p>
           </div>
         </div>
-
-        <div className="flex items-center justify-center gap-4 py-6">
-          <button onClick={isListening ? stopListening : startListening} className={`w-20 h-20 rounded-full flex items-center justify-center transition-all transform hover:scale-105 ${isListening ? 'bg-red-500 animate-pulse shadow-lg shadow-red-500/50' : 'bg-gradient-to-br from-green-500 to-emerald-600 hover:from-green-400 hover:to-emerald-500 shadow-lg shadow-green-500/30'}`}>
-            {isListening ? <div className="flex gap-1"><div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '0ms' }} /><div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '150ms' }} /><div className="w-2 h-2 bg-white rounded-full animate-bounce" style={{ animationDelay: '300ms' }} /></div> : <Mic size={32} className="text-white" />}
+        <div className="flex items-center gap-2">
+          <button 
+            onClick={() => setShowHistory(!showHistory)} 
+            className={`p-2.5 rounded-xl transition-all ${showHistory ? 'bg-green-500/20 text-green-400' : 'bg-slate-700 hover:bg-slate-600'}`}
+          >
+            <MessageCircle size={18} />
+          </button>
+          <button 
+            onClick={() => setVoiceEnabled(!voiceEnabled)} 
+            className={`p-2.5 rounded-xl transition-all ${voiceEnabled ? 'bg-green-500/20 text-green-400' : 'bg-red-500/20 text-red-400'}`}
+          >
+            {voiceEnabled ? <Volume2 size={18} /> : <VolumeX size={18} />}
           </button>
         </div>
-
-        {transcript && <div className="bg-slate-800/50 rounded-xl p-4 mb-4"><div className="flex items-center gap-2 mb-2"><Languages size={14} className="text-blue-400" /><span className="text-xs text-slate-400">{detectedLang === 'bn' ? 'Bangla' : 'English'}</span></div><p className="text-white font-medium">{transcript}</p></div>}
-        {response && <div className="bg-gradient-to-r from-green-500/10 to-emerald-500/10 border border-green-500/30 rounded-xl p-4"><div className="flex items-center gap-2 mb-2"><Bot size={14} className="text-green-400" /><span className="text-xs text-green-400">Agri360</span></div><p className="text-white">{response}</p></div>}
       </div>
 
-      {showChat && <div className="bg-slate-900 border border-slate-700 rounded-2xl p-4 max-h-64 overflow-auto">
-        <div className="flex items-center justify-between mb-3"><h4 className="font-semibold text-white">Conversation</h4><button onClick={() => setConversation([])} className="text-xs text-slate-400 hover:text-white">Clear</button></div>
-        <div className="space-y-3">{conversation.length === 0 ? <p className="text-slate-500 text-sm text-center py-4">Tap mic and ask something!</p> : conversation.map((m, i) => <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}><div className={`max-w-[80%] rounded-xl px-4 py-2 ${m.role === 'user' ? 'bg-blue-600 text-white' : 'bg-slate-800 text-white'}`}><p className="text-sm">{m.text}</p><span className="text-xs opacity-50">{m.lang === 'bn' ? 'BN' : 'EN'}</span></div></div>)}</div>
-      </div>}
+      {/* Microphone Button */}
+      <div className="flex items-center justify-center py-8">
+        <button 
+          onClick={isListening ? stopListening : startListening} 
+          className={`w-24 h-24 rounded-full flex items-center justify-center transition-all transform hover:scale-105 ${
+            isListening 
+              ? 'bg-red-500 animate-pulse shadow-lg shadow-red-500/50' 
+              : 'bg-gradient-to-br from-green-400 via-emerald-500 to-teal-600 hover:from-green-300 hover:via-emerald-400 hover:to-teal-500 shadow-lg shadow-green-500/40'
+          }`}
+        >
+          {isListening ? (
+            <div className="flex gap-1.5">
+              {[0, 1, 2].map(i => (
+                <div 
+                  key={i} 
+                  className="w-3 h-3 bg-white rounded-full animate-bounce" 
+                  style={{ animationDelay: `${i * 100}ms` }} 
+                />
+              ))}
+            </div>
+          ) : (
+            <Mic size={36} className="text-white drop-shadow-lg" />
+          )}
+        </button>
+      </div>
+
+      {/* Status Messages */}
+      {transcript && (
+        <div className="bg-slate-800/50 rounded-2xl p-4 mb-4 border border-slate-700/50">
+          <div className="flex items-center gap-2 mb-2">
+            <Languages size={14} className="text-blue-400" />
+            <span className="text-xs text-slate-400">
+              {detectedLang === 'bn' ? '🇧🇩 Bangla detected' : '🇬🇧 English detected'}
+            </span>
+          </div>
+          <p className="text-white font-medium">{transcript}</p>
+        </div>
+      )}
+
+      {response && (
+        <div className="bg-gradient-to-r from-green-500/10 via-emerald-500/10 to-teal-500/10 border border-green-500/30 rounded-2xl p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Bot size={14} className="text-green-400" />
+            <span className="text-xs text-green-400">Agri360 AI</span>
+          </div>
+          <p className="text-white">{response}</p>
+        </div>
+      )}
+
+      {/* Conversation History */}
+      {showHistory && conversation.length > 0 && (
+        <div className="mt-4 bg-slate-900/50 border border-slate-700/50 rounded-2xl p-4 max-h-48 overflow-auto">
+          <div className="flex items-center justify-between mb-3">
+            <h4 className="font-semibold text-white text-sm">Conversation History</h4>
+            <button 
+              onClick={() => setConversation([])} 
+              className="text-xs text-slate-400 hover:text-white transition-colors"
+            >
+              Clear
+            </button>
+          </div>
+          <div className="space-y-2">
+            {conversation.slice(-10).map((m, i) => (
+              <div key={i} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                <div className={`max-w-[85%] rounded-xl px-3 py-2 ${
+                  m.role === 'user' 
+                    ? 'bg-blue-600 text-white' 
+                    : 'bg-slate-800 text-white border border-slate-700'
+                }`}>
+                  <p className="text-sm">{m.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Quick Tips */}
+      <div className="mt-4 text-center">
+        <p className="text-xs text-slate-500">
+          Try: "What's the weather?" • "Do I need irrigation?" • "Open camera" • "Market prices?"
+        </p>
+      </div>
     </div>
   );
 }
