@@ -27,6 +27,7 @@ import { WeatherAlerts } from "@/components/ui/WeatherAlerts";
 import { MultiFarmManager } from "@/components/ui/MultiFarmManager";
 import { ExportReports } from "@/components/ui/ExportReports";
 import { PCConnection } from "@/components/ui/PCConnection";
+import { VoiceAssistant } from "@/components/ui/VoiceAssistant";
 import { useAppStore } from "@/store/appStore";
 import { t } from "@/lib/translations";
 import { Activity, AlertTriangle, Leaf } from "lucide-react";
@@ -91,6 +92,9 @@ function DashboardHome() {
 
   return (
     <div className="space-y-4">
+      {/* Voice Assistant */}
+      <VoiceAssistant />
+
       {/* Quick stats */}
       <QuickStats />
 
