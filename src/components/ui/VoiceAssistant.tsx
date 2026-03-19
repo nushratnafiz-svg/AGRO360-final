@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef } from "react";
-import { Mic, MicOff, Volume2, VolumeX, Bot, Languages, Sparkles, MessageCircle } from "lucide-react";
+import { Mic, MicOff, Volume2, VolumeX, Bot, Languages, Sparkles, MessageCircle, Loader2 } from "lucide-react";
 import { useAppStore } from "@/store/appStore";
 
 interface SpeechRecognition extends EventTarget {
@@ -21,6 +21,7 @@ export function VoiceAssistant() {
   const lang = state.settings.language;
   const [isListening, setIsListening] = useState(false);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [response, setResponse] = useState("");
   const [showHistory, setShowHistory] = useState(false);
@@ -29,6 +30,8 @@ export function VoiceAssistant() {
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
   const [selectedVoice, setSelectedVoice] = useState<SpeechSynthesisVoice | null>(null);
+  const [silenceTimer, setSilenceTimer] = useState<NodeJS.Timeout | null>(null);
+  const [lastInterimResult, setLastInterimResult] = useState("");
   const recognitionRef = useRef<SpeechRecognition | null>(null);
 
   useEffect(() => {
@@ -41,7 +44,10 @@ export function VoiceAssistant() {
     };
     loadVoices();
     speechSynthesis.onvoiceschanged = loadVoices;
-    return () => { recognitionRef.current?.stop(); };
+    return () => { 
+      if (silenceTimer) clearTimeout(silenceTimer);
+      recognitionRef.current?.stop(); 
+    };
   }, []);
 
   const speak = useCallback((text: string, targetLang: string = 'en') => {
@@ -166,41 +172,123 @@ export function VoiceAssistant() {
     return { answer: answer[l as 'en' | 'bn'] || answer.en, lang: l };
   }, [lang, state, dispatch]);
 
+  const processVoiceInput = useCallback((text: string) => {
+    if (!text.trim()) return;
+    
+    const detected = detectLanguage(text);
+    setDetectedLang(detected);
+    
+    const { answer, lang: answerLang } = getAnswer(text);
+    setResponse(answer);
+    
+    setConversation(prev => [
+      ...prev, 
+      { role: 'user', text, lang: detected }, 
+      { role: 'assistant', text: answer, lang: answerLang }
+    ]);
+    
+    speak(answer, answerLang);
+  }, [getAnswer, speak]);
+
+  const resetSilenceTimer = useCallback(() => {
+    if (silenceTimer) clearTimeout(silenceTimer);
+    
+    const timer = setTimeout(() => {
+      if (isListening && lastInterimResult.trim()) {
+        setIsListening(false);
+        setIsProcessing(true);
+        processVoiceInput(lastInterimResult);
+        setTimeout(() => setIsProcessing(false), 500);
+      }
+    }, 1500);
+    
+    setSilenceTimer(timer);
+  }, [isListening, lastInterimResult, processVoiceInput]);
+
   const startListening = useCallback(() => {
     if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
       setResponse("Voice recognition not supported. Please use Chrome or Edge.");
       return;
     }
+    
+    if (silenceTimer) clearTimeout(silenceTimer);
+    setTranscript("");
+    setLastInterimResult("");
+    
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     const recognition = new SpeechRecognition();
-    recognition.continuous = false;
+    recognition.continuous = true;
     recognition.interimResults = true;
     recognition.lang = lang === 'bn' ? 'bn-BD' : 'en-US';
 
-    recognition.onstart = () => { setIsListening(true); setTranscript(""); };
+    recognition.onstart = () => { 
+      setIsListening(true); 
+      setTranscript(""); 
+      setLastInterimResult("");
+    };
+
     recognition.onresult = (event: any) => {
-      const current = event.resultIndex;
-      const text = event.results[current][0].transcript;
-      setTranscript(text);
-      if (event.results[current].isFinal) {
-        const detected = detectLanguage(text);
-        setDetectedLang(detected);
-        recognition.lang = detected === 'bn' ? 'bn-BD' : 'en-US';
-        const { answer, lang: answerLang } = getAnswer(text);
-        setResponse(answer);
-        setConversation(prev => [...prev, { role: 'user', text, lang: detected }, { role: 'assistant', text: answer, lang: answerLang }]);
-        speak(answer, answerLang);
+      let finalTranscript = "";
+      let interimTranscript = "";
+      
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const result = event.results[i];
+        if (result.isFinal) {
+          finalTranscript += result[0].transcript;
+        } else {
+          interimTranscript += result[0].transcript;
+        }
+      }
+      
+      if (finalTranscript) {
+        setTranscript(finalTranscript);
+        setLastInterimResult(finalTranscript);
+        resetSilenceTimer();
+      } else if (interimTranscript) {
+        setTranscript(interimTranscript);
+        setLastInterimResult(interimTranscript);
+        resetSilenceTimer();
       }
     };
-    recognition.onerror = (e: any) => { setIsListening(false); if (e.error === 'not-allowed') setResponse("Microphone access denied."); };
-    recognition.onend = () => setIsListening(false);
+
+    recognition.onerror = (e: any) => { 
+      console.error('Speech error:', e.error);
+      setIsListening(false); 
+      if (e.error === 'not-allowed') {
+        setResponse("Microphone access denied. Please allow microphone access.");
+      }
+    };
+
+    recognition.onend = () => {
+      if (lastInterimResult.trim()) {
+        setIsProcessing(true);
+        processVoiceInput(lastInterimResult);
+        setTimeout(() => setIsProcessing(false), 500);
+      }
+      setIsListening(false);
+    };
+
     recognition.start();
     recognitionRef.current = recognition;
-  }, [lang, getAnswer, speak]);
+  }, [lang, lastInterimResult, processVoiceInput, resetSilenceTimer, silenceTimer]);
 
-  const stopListening = useCallback(() => { recognitionRef.current?.stop(); setIsListening(false); }, []);
+  const stopListening = useCallback(() => {
+    if (silenceTimer) clearTimeout(silenceTimer);
+    if (recognitionRef.current) {
+      recognitionRef.current.stop();
+    }
+    setIsListening(false);
+    
+    if (lastInterimResult.trim()) {
+      setIsProcessing(true);
+      processVoiceInput(lastInterimResult);
+      setTimeout(() => setIsProcessing(false), 500);
+    }
+  }, [lastInterimResult, processVoiceInput, silenceTimer]);
 
-  const toggleVoice = useCallback(() => { isSpeaking ? stopSpeaking() : response && speak(response, detectedLang); }, [isSpeaking, response, detectedLang, speak, stopSpeaking]);
+  const toggleVoice = useCallback(() => { 
+    isSpeaking ? stopSpeaking() : response && speak(response, detectedLang); 
+  }, [isSpeaking, response, detectedLang, speak, stopSpeaking]);
 
   return (
     <div className="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-950 border border-slate-600/50 rounded-3xl p-6 shadow-2xl shadow-green-500/10">
@@ -216,7 +304,7 @@ export function VoiceAssistant() {
               Agri360 AI
             </h3>
             <p className="text-xs text-slate-400">
-              {isListening ? '🎤 Listening...' : isSpeaking ? '🔊 Speaking...' : 'Tap to speak'}
+              {isProcessing ? '⚡ Processing...' : isListening ? '🎤 Listening...' : isSpeaking ? '🔊 Speaking...' : 'Tap to speak'}
             </p>
           </div>
         </div>
@@ -240,13 +328,18 @@ export function VoiceAssistant() {
       <div className="flex items-center justify-center py-8">
         <button 
           onClick={isListening ? stopListening : startListening} 
-          className={`w-24 h-24 rounded-full flex items-center justify-center transition-all transform hover:scale-105 ${
+          disabled={isProcessing}
+          className={`w-24 h-24 rounded-full flex items-center justify-center transition-all transform hover:scale-105 disabled:opacity-50 ${
             isListening 
               ? 'bg-red-500 animate-pulse shadow-lg shadow-red-500/50' 
+              : isProcessing
+              ? 'bg-yellow-500 animate-pulse shadow-lg shadow-yellow-500/50'
               : 'bg-gradient-to-br from-green-400 via-emerald-500 to-teal-600 hover:from-green-300 hover:via-emerald-400 hover:to-teal-500 shadow-lg shadow-green-500/40'
           }`}
         >
-          {isListening ? (
+          {isProcessing ? (
+            <Loader2 size={36} className="text-white animate-spin" />
+          ) : isListening ? (
             <div className="flex gap-1.5">
               {[0, 1, 2].map(i => (
                 <div 
@@ -260,6 +353,17 @@ export function VoiceAssistant() {
             <Mic size={36} className="text-white drop-shadow-lg" />
           )}
         </button>
+      </div>
+
+      {/* Status Text */}
+      <div className="text-center mb-4">
+        {isListening ? (
+          <p className="text-green-400 text-sm animate-pulse">Speak now... I'll listen for 1.5 seconds after you stop</p>
+        ) : isProcessing ? (
+          <p className="text-yellow-400 text-sm">Processing your request...</p>
+        ) : (
+          <p className="text-slate-500 text-sm">Tap the microphone and speak</p>
+        )}
       </div>
 
       {/* Status Messages */}
@@ -316,7 +420,7 @@ export function VoiceAssistant() {
       {/* Quick Tips */}
       <div className="mt-4 text-center">
         <p className="text-xs text-slate-500">
-          Try: "What's the weather?" • "Do I need irrigation?" • "Open camera" • "Market prices?"
+          Try: "What's the weather?" • "Do I need irrigation?" • "Open camera" • "বাজার দাম কত?"
         </p>
       </div>
     </div>
